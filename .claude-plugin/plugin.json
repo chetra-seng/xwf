@@ -8,6 +8,7 @@
   },
   "homepage": "https://github.com/chetra-seng/xwf",
   "repository": "https://github.com/chetra-seng/xwf",
+  "license": "MIT",
   "keywords": [
     "workflow",
     "spec",
