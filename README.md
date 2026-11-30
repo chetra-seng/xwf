@@ -2,7 +2,7 @@
 
 A spec-first feature workflow packaged as an agent skill, for Claude Code and omp.
 
-It is meant to run only when you invoke it with `/xwf`. In Claude Code, `disable-model-invocation: true` stops the model from triggering it on its own; other harnesses (omp included) rely on the skill description, which says it is manual-only.
+It runs only when you invoke it: `/xwf` in Claude Code, `/skill:xwf` in omp. `disable-model-invocation: true` keeps the model from triggering it on its own in both (omp treats it as hidden from the model's skill catalog).
 
 ```
 interview -> SPEC.md (you approve) -> TASKS.md -> subagents per task, each reviewed -> finish
@@ -10,11 +10,20 @@ interview -> SPEC.md (you approve) -> TASKS.md -> subagents per task, each revie
 
 ## Install
 
-The repo root is the skill folder. Symlink it into your skills directory:
+The repo root is the skill folder. Clone it anywhere, then link it into the skills directory your harness scans:
 
 ```sh
-ln -s ~/projects/personal/xwf ~/.claude/skills/xwf
+git clone https://github.com/chetra-seng/xwf.git
+cd xwf
+
+# omp (user skills in ~/.agents/skills)
+mkdir -p ~/.agents/skills && ln -s "$PWD" ~/.agents/skills/xwf
+
+# Claude Code (user skills in ~/.claude/skills)
+mkdir -p ~/.claude/skills && ln -s "$PWD" ~/.claude/skills/xwf
 ```
+
+Use either or both. Start a new session afterwards so the skill list is rescanned. To update, `git pull` in the clone.
 
 ## Commands
 
