@@ -53,17 +53,17 @@ Slug selection (open feature = a slug in `features` whose `SPEC.md` is not `Stat
 
 ## 3. Stage detection
 
-Detect from the tracker files in `dir` (per feature in `features` when no slug is chosen):
+Detect from the tracker files in `dir` (per feature in `features` when no slug is chosen). Check rows top to bottom; the first match wins:
 
 | Files | Stage | Next |
 |---|---|---|
-| none | — | ask for a request |
-| SPEC.md `Status: draft` (or only REQUEST.md) | spec | continue interview / ask approval |
-| SPEC.md `Status: approved`, no TASKS.md | plan | plan |
-| PROGRESS.md has todo/in-progress/review rows | run | resume run |
-| any row `blocked` | blocked | show blocker, ask the user |
-| all rows `done` | finish | finish |
 | SPEC.md `Status: finished` | closed | none (not an open feature) |
+| any PROGRESS.md row `blocked` | blocked | show blocker, ask the user |
+| PROGRESS.md has todo/in-progress/review rows | run | resume run |
+| PROGRESS.md rows all `done` | finish | finish |
+| SPEC.md `Status: approved`, no TASKS.md | plan | plan |
+| SPEC.md `Status: draft` (or only REQUEST.md) | spec | continue interview / ask approval |
+| none | — | ask for a request |
 
 ## 4. Global rules
 
