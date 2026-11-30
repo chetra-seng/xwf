@@ -35,6 +35,8 @@ setup=no
 if [[ "$setup_version" =~ ^[0-9]+$ && ! "$setup_version" =~ ^0+$ ]]; then
   setup=yes
 fi
+# Branch new features start from and merge back into; empty means the branch the user is on.
+base_branch=$(git -C "$root" config --get xwf.baseBranch || true)
 
 slug_re='^[a-z0-9][a-z0-9-]*$'
 
@@ -67,11 +69,27 @@ ignore_source_for() {
 ignore_source=""
 slugs=()
 
-# Feature branches xwf/<slug>, with or without a worktree.
+# Feature branches xwf/<base>/<slug>, with or without a worktree.
+# Old-style xwf/<slug> branches (no base) are reported so the user can rename them.
+legacy=()
+feature_branch=""
 while IFS= read -r ref; do
-  s=${ref#xwf/}
-  [[ "$s" =~ $slug_re ]] && slugs+=("$s")
-done < <(git -C "$root" for-each-ref --format='%(refname:short)' refs/heads/xwf/)
+  s=${ref#refs/heads/xwf/}
+  if [[ "$s" == */* ]]; then
+    [[ "${s##*/}" =~ $slug_re ]] || continue
+    slugs+=("${s##*/}")
+    if [[ -n "$slug" && "${s##*/}" == "$slug" ]]; then
+      # Slugs are unique across bases; two branches for one slug cannot be resolved.
+      if [[ -n "$feature_branch" ]]; then
+        echo "error=ambiguous-slug"
+        exit 2
+      fi
+      feature_branch=${ref#refs/heads/}
+    fi
+  elif [[ "$s" =~ $slug_re ]]; then
+    legacy+=("xwf/$s")
+  fi
+done < <(git -C "$root" for-each-ref --format='%(refname)' refs/heads/xwf/)
 
 if git -C "$root" check-ignore -q -- REQUEST.md; then
   layout=root
@@ -103,6 +121,10 @@ features=""
 if [[ ${#slugs[@]} -gt 0 ]]; then
   features=$(printf '%s\n' "${slugs[@]}" | LC_ALL=C sort -u | paste -sd, -)
 fi
+legacy_branches=""
+if [[ ${#legacy[@]} -gt 0 ]]; then
+  legacy_branches=$(printf '%s\n' "${legacy[@]}" | paste -sd, -)
+fi
 
 if [[ "$layout" == root ]]; then
   dir=$root
@@ -110,36 +132,40 @@ else
   dir=$root/.workflow
 fi
 
-printf 'root=%s\nmain_root=%s\ndefault_branch=%s\nbranch=%s\nlayout=%s\nmode=%s\nignore_source=%s\nfeatures=%s\nlauncher=%s\nlow_model=%s\nmid_model=%s\nhigh_model=%s\nsetup=%s\n' \
-  "$root" "$main_root" "$default_branch" "$branch" "$layout" "$mode" "$ignore_source" "$features" \
-  "$launcher" "$low_model" "$mid_model" "$high_model" "$setup"
+printf 'root=%s\nmain_root=%s\ndefault_branch=%s\nbase_branch=%s\nbranch=%s\nlayout=%s\nmode=%s\nignore_source=%s\nfeatures=%s\nlegacy_branches=%s\nlauncher=%s\nlow_model=%s\nmid_model=%s\nhigh_model=%s\nsetup=%s\n' \
+  "$root" "$main_root" "$default_branch" "$base_branch" "$branch" "$layout" "$mode" "$ignore_source" "$features" \
+  "$legacy_branches" "$launcher" "$low_model" "$mid_model" "$high_model" "$setup"
 
 if [[ -z "$slug" ]]; then
   printf 'dir=%s\n' "$dir"
   exit 0
 fi
 
-feature_branch=xwf/$slug
+feature_base=""
 feature_branch_exists=no
-if git -C "$root" show-ref -q --verify "refs/heads/$feature_branch"; then
+if [[ -n "$feature_branch" ]]; then
   feature_branch_exists=yes
+  feature_base=${feature_branch#xwf/}
+  feature_base=${feature_base%/*}
 fi
 
 # Worktree that has the feature branch checked out (skip stale entries whose path is gone).
 worktree=""
 worktree_exists=no
-wt=""
-while IFS= read -r line; do
-  case "$line" in
-    "worktree "*) wt=${line#worktree } ;;
-    "branch refs/heads/$feature_branch")
-      if [[ -d "$wt" ]]; then
-        worktree=$wt
-        worktree_exists=yes
-      fi
-      ;;
-  esac
-done < <(git -C "$root" worktree list --porcelain)
+if [[ -n "$feature_branch" ]]; then
+  wt=""
+  while IFS= read -r line; do
+    case "$line" in
+      "worktree "*) wt=${line#worktree } ;;
+      "branch refs/heads/$feature_branch")
+        if [[ -d "$wt" ]]; then
+          worktree=$wt
+          worktree_exists=yes
+        fi
+        ;;
+    esac
+  done < <(git -C "$root" worktree list --porcelain)
+fi
 
 if [[ "$worktree_exists" == no ]]; then
   base=$(git -C "$root" config --type=path --get xwf.worktreeRoot || true)
@@ -164,5 +190,5 @@ else
   dir=$worktree/.workflow/$slug
 fi
 
-printf 'dir=%s\nfeature_branch=%s\nfeature_branch_exists=%s\nworktree=%s\nworktree_exists=%s\n' \
-  "$dir" "$feature_branch" "$feature_branch_exists" "$worktree" "$worktree_exists"
+printf 'dir=%s\nfeature_branch=%s\nfeature_base=%s\nfeature_branch_exists=%s\nworktree=%s\nworktree_exists=%s\n' \
+  "$dir" "$feature_branch" "$feature_base" "$feature_branch_exists" "$worktree" "$worktree_exists"

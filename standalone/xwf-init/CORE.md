@@ -1,6 +1,6 @@
 # xwf core
 
-Spec-first feature workflow: interview -> SPEC.md (user approval) -> TASKS.md -> subagent execution with per-task review -> finish. Each feature lives on its own branch `xwf/<slug>` in its own git worktree, so several features can be open at once.
+Spec-first feature workflow: interview -> SPEC.md (user approval) -> TASKS.md -> subagent execution with per-task review -> finish. Each feature lives on its own branch `xwf/<base>/<slug>` in its own git worktree, so several features can be open at once. `<base>` is the branch the feature started from and merges back into.
 
 The wrapper skill that sent you here defined three things. Use them throughout:
 
@@ -18,12 +18,14 @@ Run `bash <xwf home>/scripts/resolve.sh [slug]` from inside the target repo: the
 
 - `root`: toplevel of the checkout it ran in.
 - `main_root`: toplevel of the main checkout.
-- `default_branch`: the branch features start from and merge into; empty if unknown.
+- `default_branch`: the repo's default branch (`origin/HEAD`, else `init.defaultBranch`, `main`, `master`, `trunk`); empty if unknown. Suggested when a new feature has no usable base.
+- `base_branch`: `git config xwf.baseBranch`, the branch new features start from and merge back into; empty means the branch the user is on (`stages/feature.md`).
 - `branch`: current branch; empty when detached.
 - `layout`: `workflow` (trackers in `.workflow/<slug>/` inside the feature worktree) or `root` (trackers at the feature worktree root; chosen when ignore rules ignore a root-level `REQUEST.md`).
 - `mode`: `unset`, `untracked`, or `tracked`.
 - `ignore_source`: `<file>:<line>:<pattern>` of the ignore rule that makes trackers untracked; empty otherwise.
-- `features`: comma-separated slugs: branches `xwf/<slug>` plus `.workflow/<slug>/` directories in `root`; empty if none.
+- `features`: comma-separated slugs: branches `xwf/<base>/<slug>` plus `.workflow/<slug>/` directories in `root`; empty if none. Slugs are unique across bases.
+- `legacy_branches`: comma-separated old-style branches `xwf/<slug>` (no base in the name); empty if none.
 - `launcher`: subagent launcher preference from `git config xwf.launcher`: `auto` (default), `omp`, or `headless`. Use it in `reference/difficulty.md`.
 - `low_model`, `mid_model`, `high_model`: model per difficulty level from `git config xwf.lowModel` / `xwf.midModel` / `xwf.highModel`; defaults `haiku`, `sonnet`, `opus`.
 - `setup`: `yes` once `xwf setup` has run (`git config xwf.setupVersion` is set), else `no`.
@@ -31,11 +33,13 @@ Run `bash <xwf home>/scripts/resolve.sh [slug]` from inside the target repo: the
 
 With a slug it also prints:
 
-- `feature_branch`: `xwf/<slug>`; `feature_branch_exists`: `yes` or `no`.
+- `feature_branch`: `xwf/<base>/<slug>` when that branch exists, else empty; `feature_base`: its `<base>`, else empty; `feature_branch_exists`: `yes` or `no`.
 - `worktree`: the worktree that has `feature_branch` checked out; if none, the path `xwf feature` will create (`<parent of main_root>/<repo>-xwf-<slug>`, or under `git config xwf.worktreeRoot`).
 - `worktree_exists`: `yes` or `no`.
 
 Act on `setup` first: `no` -> stop before anything else. Tell the user xwf is not set up yet and to run `xwf setup` (in the wrapper's command form): it asks for each setting one at a time and suggests the defaults. Do not continue.
+
+Then act on `legacy_branches`: non-empty -> stop. These branches come from an older xwf that did not record the base branch. Show one rename per branch, with `<default_branch>` as the base unless the user knows it started elsewhere: `git branch -m xwf/<slug> xwf/<base>/<slug>` (git moves its worktree along). Do not continue until they are renamed.
 
 Then act on `mode`:
 
@@ -43,7 +47,7 @@ Then act on `mode`:
 - `untracked` -> NEVER stage or commit tracker files.
 - `tracked` -> commit tracker updates together with the task they belong to.
 
-Any `error=` line -> stop and report the error to the user. Do not continue. `error=invalid-launcher`: `xwf.launcher` must be `auto`, `omp` or `headless`; tell the user to fix it with `xwf config launcher <value>` or `xwf setup`.
+Any `error=` line -> stop and report the error to the user. Do not continue. `error=invalid-launcher`: `xwf.launcher` must be `auto`, `omp` or `headless`; tell the user to fix it with `xwf config launcher <value>` or `xwf setup`. `error=ambiguous-slug`: two branches `xwf/<base>/<slug>` share the slug; list them (`git branch --list 'xwf/*/<slug>'`) and ask the user to rename or delete one.
 
 Git ignore rules are the only source of truth for mode. Do not create a config file.
 
@@ -51,14 +55,14 @@ Git ignore rules are the only source of truth for mode. Do not create a config f
 
 - Once a slug is chosen and `worktree_exists=yes`, run every git command, script, subagent, and Verify command for that feature inside `worktree` (`cd` there, or `git -C <worktree>`). Never edit a feature's files from another checkout.
 - Tracker paths are `dir` from a resolve run with the slug.
-- Worktree naming, bootstrap, shared resources, refreshing the default branch, and the merge lock: `reference/worktrees.md`.
+- Worktree naming, bootstrap, shared resources, refreshing the base branch, and the merge lock: `reference/worktrees.md`.
 
 ## 3. Slug selection
 
 Open feature = a slug in `features` whose `SPEC.md` (in that slug's `dir`) is not `Status: finished`.
 
 1. An explicit slug argument wins.
-2. Else, if `branch` is `xwf/<slug>` (you are inside a feature worktree), use that slug.
+2. Else, if `branch` is `xwf/<base>/<slug>` (you are inside a feature worktree), use its last path component as the slug.
 3. Else, if exactly one open feature exists, use it.
 4. Else, if several are open, list them and ask the user which one.
 5. With the slug chosen, re-run `bash <xwf home>/scripts/resolve.sh <slug>` so `dir` and `worktree` point at that feature.
@@ -88,4 +92,4 @@ Detect from the resolve output and the tracker files in `dir`. Check rows top to
 - Stage files by explicit path; never `git add -A` or `git add .`.
 - Follow the repo's existing commit-message convention; never add co-author trailers.
 - Never hand-edit generated files (changelogs, version manifests, lockfiles) unless the repo maintains them by hand. Lockfiles change only through the package manager (`reference/files.md`).
-- Never push to a remote unless the user asks; never force-push; never merge into `default_branch` without the user's explicit yes.
+- Never push to a remote unless the user asks; never force-push; never merge into a feature's base branch without the user's explicit yes.

@@ -8,7 +8,7 @@ Run `bash scripts/resolve.sh <slug>`. Every command below runs inside `worktree`
 
 1. `<dir>/TASKS.md` exists. Otherwise refuse and name `xwf plan <slug>`.
 2. `<dir>/PROGRESS.md` exists. Missing -> recreate it from `TASKS.md` (every row `todo`, counts 0, Model from Level); warn that tasks already committed would rerun; ask first unless `--auto`.
-3. `worktree_exists=yes` and `git -C <worktree> branch --show-current` is `xwf/<slug>`. Otherwise refuse and name `xwf` (status shows how to restore the worktree).
+3. `worktree_exists=yes` and `git -C <worktree> branch --show-current` is `feature_branch`. Otherwise refuse and name `xwf` (status shows how to restore the worktree).
 4. Clean tree: `git status --porcelain` lists nothing except tracker files in `dir` and Files of rows `in-progress`/`review` (handled by resume). Otherwise refuse, list the files, tell the user to commit, stash or discard them.
 
 ## Steps
@@ -52,14 +52,14 @@ Run `bash scripts/resolve.sh <slug>`. Every command below runs inside `worktree`
 Up to 4 tasks at once, each in its own task worktree. Use when tasks are independent and the build tolerates several trees.
 
 1. Pick every `todo` task whose dependencies are all `done` and whose Files overlap no running task; cap 4.
-2. Per task: `git -C <worktree> worktree add -b xwf-task/<slug>/<ID> <worktree>-<ID> xwf/<slug>`; bootstrap it per `reference/worktrees.md`; launch the subagent there.
+2. Per task: `git -C <worktree> worktree add -b xwf-task/<slug>/<ID> <worktree>-<ID> <feature_branch>`; bootstrap it per `reference/worktrees.md`; launch the subagent there.
 3. Review each task in its task worktree when its subagent exits (step 5, Verify in the task worktree). `agent`/`task` failures as in step 7.
 4. Integrate passed tasks one at a time:
    1. In the task worktree commit the task's Files (plus lockfile) by explicit path, repo convention.
    2. In the feature worktree: `git cherry-pick <sha>`.
-      - Conflict -> `git cherry-pick --abort`; task -> `todo`, Note `integration conflict; rerun on current xwf/<slug>`; no attempt counted; remove task worktree and branch.
+      - Conflict -> `git cherry-pick --abort`; task -> `todo`, Note `integration conflict; rerun on current feature branch`; no attempt counted; remove task worktree and branch.
    3. Rerun the task's Verify in the feature worktree.
-      - Fail -> `git reset --keep HEAD~1`; `agent` failure with findings `passes alone, fails on xwf/<slug>: ...`; the retry starts from a new task worktree on the current tip.
+      - Fail -> `git reset --keep HEAD~1`; `agent` failure with findings `passes alone, fails on the feature branch: ...`; the retry starts from a new task worktree on the current tip.
    4. Pass -> `done`. Tracked mode: stage `<dir>/TASKS.md` `<dir>/PROGRESS.md`, `git commit --amend --no-edit` (local, unpublished). Note `commit <sha>`.
    5. Remove the task worktree (`git worktree remove <worktree>-<ID>`) and `git branch -D xwf-task/<slug>/<ID>`.
 5. Start new tasks as slots free. Never `--force`/`-D` anything but `xwf-task/<slug>/*` without asking.

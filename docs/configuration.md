@@ -49,6 +49,7 @@ git config --global --unset xwf.launcher             # back to the default
 | `xwf.highModel` | `opus` | Model for HIGH (hard) tasks |
 | `xwf.launcher` | `auto` | How subagents start (see below) |
 | `xwf.worktreeRoot` | parent of your main checkout | Where `/xwf-feature` creates worktrees. Relative paths resolve from the main checkout |
+| `xwf.baseBranch` | the branch you're on | Which branch features start from and merge back into (see below) |
 
 Models can be short names like `sonnet` or full ids like `anthropic/claude-sonnet-5-5`. **Inside omp, use full ids** (`omp models anthropic` lists them).
 
@@ -68,14 +69,36 @@ Inside omp, `/xwf-run` writes three agent files (`.omp/agents/xwf-low.md`, `xwf-
 
 `omp -p` subagents run in the background with one session per task, so review findings can go back to the same subagent. You won't see them in a terminal pane, only in their log files.
 
+### Base branch
+
+By default, a feature starts from the branch you're on when you run `/xwf-feature`, and `/xwf-finish` merges it back into that same branch. Your own checkout never gets switched to another branch.
+
+The base goes into the feature's branch name, `xwf/<base>/<slug>`, so you can always see where a feature will land:
+
+```
+xwf/main/dark-mode
+xwf/develop/csv-export
+xwf/release/2.0/hotfix-login
+```
+
+To always start from (and merge into) one branch, set it for the repo:
+
+```text
+/xwf-config baseBranch main
+```
+
+If you set it globally, every repo needs a branch with that name. Slugs must be unique across bases, so you can't have `dark-mode` on `main` and on `develop` at the same time.
+
+Branches from older versions of xwf are named `xwf/<slug>`. xwf stops when it finds one and shows the rename, for example `git branch -m xwf/dark-mode xwf/main/dark-mode`. Its worktree moves along with it.
+
 ### Worktrees
 
 Each feature's worktree is created at `<xwf.worktreeRoot>/<repo>-xwf-<slug>`:
 
 ```
 ~/code/myapp                  main checkout
-~/code/myapp-xwf-dark-mode    worktree on xwf/dark-mode
-~/code/myapp-xwf-csv-export   worktree on xwf/csv-export
+~/code/myapp-xwf-dark-mode    worktree on xwf/main/dark-mode
+~/code/myapp-xwf-csv-export   worktree on xwf/develop/csv-export
 ```
 
 Changing `xwf.worktreeRoot` only affects new features. Existing worktrees stay where they are.

@@ -7,7 +7,7 @@ Goal: settle tracker layout and git mode. Runs automatically when `bash scripts/
 1. Run `bash scripts/resolve.sh` from inside the target repo. On an `error=` line, stop and report it.
 2. `layout=root` -> ask nothing. Report: "root layout, untracked (ignored by <ignore_source>)". Stop.
 3. `mode=tracked` or `mode=untracked` -> report the layout, mode, and `ignore_source` (if any). Change nothing. Stop.
-4. `mode=unset` -> options 1 and 3 commit on the current branch. If `branch` != `default_branch`, warn that feature branches start from `default_branch` and will not see this commit until it is merged there; ask whether to continue here or switch first.
+4. `mode=unset` -> options 1 and 3 commit on the current branch. If `base_branch` is set and differs from `branch`, warn that new features start from `base_branch` and will not see this commit until it is merged there; ask whether to continue here or switch first.
 5. Ask the user exactly one question with these three options:
    1. Track in git: run `mkdir -p .workflow && touch .workflow/.gitkeep` at `root`, then `git add .workflow/.gitkeep` and commit only that file (message `chore: add xwf tracker directory`, or the repo's convention).
    2. Ignore just for me: append the line `.workflow/` to the exclude file at `git rev-parse --git-path info/exclude` unless that line is already present. It is shared by all worktrees of the repo. Commit nothing.

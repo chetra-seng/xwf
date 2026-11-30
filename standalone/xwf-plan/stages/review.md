@@ -2,7 +2,7 @@
 
 Usage: `xwf review [task-id] [slug]`. Goal: re-check a task or the whole feature against its criteria.
 
-Precondition: `<dir>/TASKS.md` and `<dir>/PROGRESS.md` exist (otherwise refuse and name `xwf plan <slug>`); `worktree_exists=yes` and it is on `xwf/<slug>` (otherwise refuse and name `xwf`). Run everything inside `worktree`.
+Precondition: `<dir>/TASKS.md` and `<dir>/PROGRESS.md` exist (otherwise refuse and name `xwf plan <slug>`); `worktree_exists=yes` and it is on `feature_branch` (otherwise refuse and name `xwf`). Run everything inside `worktree`.
 
 ## Steps
 

@@ -25,7 +25,7 @@ New row: `| <ID> | todo | <model for Level> | 0 | 0 | |`.
 - Task problems: `task: <problem> -> <proposed TASKS.md row fix>`; status `blocked`.
 - Blocker reason when `blocked`.
 - `skipped (blocked by T3)` for dependents of a blocked task; status stays `blocked`.
-- `integration conflict; rerun on current xwf/<slug>` (`--parallel`).
+- `integration conflict; rerun on current feature branch` (`--parallel`).
 - `kept uncommitted changes: <files>` after a resumed interrupted attempt.
 - Commit sha when `done`, e.g. `commit a1b2c3d`.
 - Model fallback when the harness could not select the tier model.

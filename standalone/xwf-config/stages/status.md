@@ -12,7 +12,7 @@ Dispatch on the first word of the arguments the user passed:
 
 ## Status
 
-1. Run `bash scripts/resolve.sh`. On an `error=` line, stop and report it. `setup=no` -> stop as CORE.md says. `mode=unset` -> read `stages/init.md` first.
+1. Run `bash scripts/resolve.sh`. On an `error=` line, stop and report it. `setup=no` or non-empty `legacy_branches` -> stop as CORE.md says. `mode=unset` -> read `stages/init.md` first.
 2. For each slug in `features`: run `bash scripts/resolve.sh <slug>` and detect its stage per CORE.md "Stage detection". Skip `closed`.
 3. No open features -> ask the user for a request; continue with `stages/feature.md`.
 4. Report one table:
@@ -20,7 +20,7 @@ Dispatch on the first word of the arguments the user passed:
    | slug | stage | branch | worktree | next command |
    |---|---|---|---|---|
 
-   `branch` is `xwf/<slug>` (or `-` if `feature_branch_exists=no`); `worktree` is the path, or `missing`. Next command per stage: spec -> continue the interview/approval in the worktree (`stages/feature.md` steps 8-11), plan -> `xwf plan <slug>`, run -> `xwf run <slug>`, finish -> `xwf finish <slug>`, blocked -> `xwf run <slug>` after resolving.
+   `branch` is `feature_branch`, which names the base (`xwf/<base>/<slug>`), or `-` if `feature_branch_exists=no`; `worktree` is the path, or `missing`. Next command per stage: spec -> continue the interview/approval in the worktree (`stages/feature.md` steps 8-11), plan -> `xwf plan <slug>`, run -> `xwf run <slug>`, finish -> `xwf finish <slug>`, blocked -> `xwf run <slug>` after resolving.
 5. Below the table, list blocker reasons for `blocked` features (ID + Note from PROGRESS.md).
-6. `worktree missing` -> offer to restore it: ask, then `git -C <main_root> worktree add <worktree> xwf/<slug>`.
+6. `worktree missing` -> offer to restore it: ask, then `git -C <main_root> worktree add <worktree> <feature_branch>`.
 7. Ask which feature to continue (skip the question if only one), then read that stage's file and follow it with the slug.

@@ -9,8 +9,9 @@ Usage: `xwf config [<key> <value> | <key> --unset] [--global]`. Goal: show and c
 | `xwf.midModel` | same | `sonnet` | Model for MID tasks |
 | `xwf.highModel` | same | `opus` | Model for HIGH tasks |
 | `xwf.worktreeRoot` | directory | parent of the main checkout | Where feature worktrees are created; relative paths resolve from the main checkout |
+| `xwf.baseBranch` | branch name | unset: the branch you are on | Branch new features start from and `xwf finish` merges back into. Existing features keep the base in their branch name (`xwf/<base>/<slug>`) |
 
-Users may type a key without the `xwf.` prefix and in any case (`launcher`, `midmodel`); map it to the key above. Any other key -> refuse and list the keys.
+Users may type a key without the `xwf.` prefix and in any case (`launcher`, `midmodel`, `basebranch`); map it to the key above. Any other key -> refuse and list the keys.
 
 ## Steps
 
@@ -28,7 +29,8 @@ Users may type a key without the `xwf.` prefix and in any case (`launcher`, `mid
    - `xwf.launcher`: exactly `auto`, `omp` or `headless`.
    - Models: one non-empty token without spaces. Inside omp, xwf needs an exact `provider/model-id` for its project agents (`reference/difficulty.md`); suggest the exact id for a short name; keep what the user chooses.
    - `xwf.worktreeRoot`: warn if the directory does not exist; it is resolved per repo, so a relative path suits repo scope better than global.
+   - `xwf.baseBranch`: `git check-ref-format --branch <value>` must succeed, and the name must not start with `xwf/` or `xwf-task/`. Inside a repo, warn if no local branch has that name. Global scope: warn that every repo needs a branch with that name; repo scope usually fits better.
 5. Write: `git config [--global] <key> <value>`, or `git config [--global] --unset <key>`. Change only `xwf.*` keys. A repo-scope value hides a global one: when writing global and the repo also sets the key, say so and offer to unset the repo value.
-6. Inside a git repo, run `bash scripts/resolve.sh` and report the effective `launcher`, `low_model`, `mid_model`, `high_model`. On `error=invalid-launcher`, go back to step 3 for `xwf.launcher`.
+6. Inside a git repo, run `bash scripts/resolve.sh` and report the effective `launcher`, `low_model`, `mid_model`, `high_model`, and `base_branch` (empty: the branch you are on). On `error=invalid-launcher`, go back to step 3 for `xwf.launcher`.
 
 Settings take effect at the next xwf command; nothing needs a restart.

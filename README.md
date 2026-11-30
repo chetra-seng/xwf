@@ -7,9 +7,9 @@ Here's how a feature goes:
 1. **`/xwf-feature`** asks you questions and writes a `SPEC.md`. Nothing gets built until you approve it.
 2. **`/xwf-plan`** splits the spec into small tasks.
 3. **`/xwf-run`** gives each task to a subagent and reviews the result.
-4. **`/xwf-finish`** rebases, runs your tests, and merges once you say yes.
+4. **`/xwf-finish`** rebases, runs your tests, and merges back into the branch you started from once you say yes.
 
-Every feature gets its own branch (`xwf/<slug>`) and its own git worktree, so you can work on a few at once without them stepping on each other.
+Every feature gets its own branch (`xwf/<base>/<slug>`, where `<base>` is the branch you started from) and its own git worktree, so you can work on a few at once without them stepping on each other.
 
 ## Install
 

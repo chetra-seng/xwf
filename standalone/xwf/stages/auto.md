@@ -7,7 +7,7 @@ Lazy loading: read each stage file only when that stage starts, not up front.
 ## Steps
 
 1. Parse the arguments the user passed: request text, and the optional `--no-gate` flag.
-2. Read and run `stages/feature.md` with the request (creates `xwf/<slug>` and its worktree; all later stages run there).
+2. Read and run `stages/feature.md` with the request (creates `xwf/<base>/<slug>` and its worktree; all later stages run there).
    - Default: keep the spec-approval gate (the approval step of `stages/feature.md`). It is the only point where the user shapes the result; wait for explicit approval.
    - `--no-gate`: skip the gate and set `Status: approved` directly. Use only for small, well-defined changes. State the risk once (the spec is built on assumptions the user has not reviewed), then continue without asking.
 3. Read and run `stages/plan.md`. Do not ask for plan approval; include cross-feature warnings in the final report.
@@ -15,7 +15,7 @@ Lazy loading: read each stage file only when that stage starts, not up front.
 5. If all rows are `done`, read and run `stages/finish.md`. Finish still asks before merging and before removing the worktree, branch, or untracked tracker files. If any row is `blocked`, skip finish.
 6. Every other stop in the stages is replaced by the `--auto` behaviour of run. Do not report between stages.
 7. End with one final report:
-   - slug, branch `xwf/<slug>`, worktree path;
+   - slug, branch `feature_branch` (base `feature_base`), worktree path;
    - done tasks (with commit shas);
    - blocked tasks with reasons;
    - tasks skipped due to blocked dependencies;

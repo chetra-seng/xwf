@@ -69,10 +69,13 @@ new_repo; run "$repo" "Bad_Slug"
 check "invalid slug" "$out" 2 "$code" "error=invalid-slug"
 
 new_repo; run "$repo"
-check "unset" "$out" 0 "$code" "root=$repo" "main_root=$repo" "default_branch=" "branch=main" "layout=workflow" "dir=$repo/.workflow" "mode=unset" "ignore_source=" "features="
-expected_order=$'root\nmain_root\ndefault_branch\nbranch\nlayout\nmode\nignore_source\nfeatures\nlauncher\nlow_model\nmid_model\nhigh_model\nsetup\ndir'
+check "unset" "$out" 0 "$code" "root=$repo" "main_root=$repo" "default_branch=" "base_branch=" "branch=main" "layout=workflow" "dir=$repo/.workflow" "mode=unset" "ignore_source=" "features=" "legacy_branches="
+expected_order=$'root\nmain_root\ndefault_branch\nbase_branch\nbranch\nlayout\nmode\nignore_source\nfeatures\nlegacy_branches\nlauncher\nlow_model\nmid_model\nhigh_model\nsetup\ndir'
 [[ "$(cut -d= -f1 <<<"$out")" == "$expected_order" ]] && echo "PASS key order exact" || { echo "FAIL key order exact"; failures=$((failures + 1)); }
 check "settings defaults" "$out" 0 "$code" "launcher=auto" "low_model=haiku" "mid_model=sonnet" "high_model=opus" "setup=no"
+
+new_repo; git config --global xwf.baseBranch main; git -C "$repo" config xwf.baseBranch release/2.0; run "$repo"
+check "base branch: repo overrides global" "$out" 0 "$code" "base_branch=release/2.0"
 
 new_repo; git config --global xwf.launcher headless; git config --global xwf.midModel global/mid
 git -C "$repo" config xwf.launcher omp; git -C "$repo" config xwf.highModel anthropic/claude-opus-5-5; run "$repo"
@@ -94,7 +97,7 @@ new_repo; git -C "$repo" config xwf.launcher tmux; run "$repo"
 check "invalid launcher" "$out" 2 "$code" "error=invalid-launcher"
 
 new_repo; commit_init; run "$repo" my-feature
-expected_order=$'root\nmain_root\ndefault_branch\nbranch\nlayout\nmode\nignore_source\nfeatures\nlauncher\nlow_model\nmid_model\nhigh_model\nsetup\ndir\nfeature_branch\nfeature_branch_exists\nworktree\nworktree_exists'
+expected_order=$'root\nmain_root\ndefault_branch\nbase_branch\nbranch\nlayout\nmode\nignore_source\nfeatures\nlegacy_branches\nlauncher\nlow_model\nmid_model\nhigh_model\nsetup\ndir\nfeature_branch\nfeature_base\nfeature_branch_exists\nworktree\nworktree_exists'
 [[ "$(cut -d= -f1 <<<"$out")" == "$expected_order" ]] && echo "PASS key order exact with slug" || { echo "FAIL key order exact with slug"; failures=$((failures + 1)); }
 check "default branch from local main" "$out" 0 "$code" "default_branch=main"
 
@@ -127,16 +130,16 @@ new_repo; mkdir -p "$repo/.workflow/alpha" "$repo/.workflow/beta-2"; touch "$rep
 check "features listing" "$out" 0 "$code" "features=alpha,beta-2"
 
 new_repo; mkdir -p "$repo/sub/deep"; run "$repo/sub/deep" my-feature
-check "dir with slug, no worktree yet" "$out" 0 "$code" "root=$repo" "feature_branch=xwf/my-feature" "feature_branch_exists=no" "worktree=$(dirname "$repo")/repo-xwf-my-feature" "worktree_exists=no" "dir=$(dirname "$repo")/repo-xwf-my-feature/.workflow/my-feature"
+check "dir with slug, no worktree yet" "$out" 0 "$code" "root=$repo" "feature_branch=" "feature_base=" "feature_branch_exists=no" "worktree=$(dirname "$repo")/repo-xwf-my-feature" "worktree_exists=no" "dir=$(dirname "$repo")/repo-xwf-my-feature/.workflow/my-feature"
 
 # Linked worktree for feature "foo".
 new_repo; commit_init; wt="$(dirname "$repo")/repo-xwf-foo"
-git -C "$repo" worktree add -q -b xwf/foo "$wt" main
+git -C "$repo" worktree add -q -b xwf/main/foo "$wt" main
 [[ -f "$wt/.git" ]] && echo "PASS worktree .git is a file" || { echo "FAIL worktree .git is a file"; failures=$((failures + 1)); }
 run "$wt"
-check "inside worktree" "$out" 0 "$code" "root=$wt" "main_root=$repo" "branch=xwf/foo" "default_branch=main" "mode=unset" "features=foo" "dir=$wt/.workflow"
+check "inside worktree" "$out" 0 "$code" "root=$wt" "main_root=$repo" "branch=xwf/main/foo" "default_branch=main" "mode=unset" "features=foo" "dir=$wt/.workflow"
 run "$repo" foo
-check "slug with worktree, from main checkout" "$out" 0 "$code" "feature_branch_exists=yes" "worktree=$wt" "worktree_exists=yes" "dir=$wt/.workflow/foo"
+check "slug with worktree, from main checkout" "$out" 0 "$code" "feature_branch=xwf/main/foo" "feature_base=main" "feature_branch_exists=yes" "worktree=$wt" "worktree_exists=yes" "dir=$wt/.workflow/foo"
 run "$wt" foo
 check "slug with worktree, from the worktree" "$out" 0 "$code" "root=$wt" "worktree=$wt" "dir=$wt/.workflow/foo"
 exclude=$(cd "$wt" && git rev-parse --path-format=absolute --git-path info/exclude)
@@ -147,15 +150,24 @@ grep -q '^ignore_source=.*info/exclude:[0-9]*:.workflow/$' <<<"$out" && echo "PA
 
 new_repo; mkdir -p "$repo/.workflow"; touch "$repo/.workflow/.gitkeep"
 git -C "$repo" add .workflow/.gitkeep; git -C "$repo" commit -qm init
-wt="$(dirname "$repo")/repo-xwf-foo"; git -C "$repo" worktree add -q -b xwf/foo "$wt" main; run "$wt"
+wt="$(dirname "$repo")/repo-xwf-foo"; git -C "$repo" worktree add -q -b xwf/main/foo "$wt" main; run "$wt"
 check "tracked, from worktree" "$out" 0 "$code" "mode=tracked"
 
-new_repo; commit_init; git -C "$repo" branch xwf/orphan; git -C "$repo" branch xwf/Bad_Name; run "$repo" orphan
+new_repo; commit_init; git -C "$repo" branch xwf/main/orphan; git -C "$repo" branch xwf/main/Bad_Name; run "$repo" orphan
 check "branch without worktree" "$out" 0 "$code" "features=orphan" "feature_branch_exists=yes" "worktree_exists=no" "worktree=$(dirname "$repo")/repo-xwf-orphan"
 
 new_repo; commit_init; wt="$(dirname "$repo")/repo-xwf-gone"
-git -C "$repo" worktree add -q -b xwf/gone "$wt" main; rm -rf "$wt"; run "$repo" gone
+git -C "$repo" worktree add -q -b xwf/main/gone "$wt" main; rm -rf "$wt"; run "$repo" gone
 check "stale worktree entry counts as missing" "$out" 0 "$code" "worktree_exists=no" "feature_branch_exists=yes"
+
+new_repo; commit_init; git -C "$repo" branch release/2.0; git -C "$repo" branch xwf/release/2.0/hotfix; run "$repo" hotfix
+check "base with a slash" "$out" 0 "$code" "features=hotfix" "feature_branch=xwf/release/2.0/hotfix" "feature_base=release/2.0" "feature_branch_exists=yes"
+
+new_repo; commit_init; git -C "$repo" branch xwf/old-feat; git -C "$repo" branch xwf/main/new-feat; run "$repo"
+check "old-style branch is reported, not listed as a feature" "$out" 0 "$code" "features=new-feat" "legacy_branches=xwf/old-feat"
+
+new_repo; commit_init; git -C "$repo" branch develop; git -C "$repo" branch xwf/main/dup; git -C "$repo" branch xwf/develop/dup; run "$repo" dup
+check "same slug on two bases" "$out" 2 "$code" "error=ambiguous-slug"
 
 new_repo; commit_init; mkdir -p "$repo/.workflow/shipped"; run "$repo" shipped
 check "merged tracker dir without worktree" "$out" 0 "$code" "features=shipped" "worktree_exists=no" "dir=$repo/.workflow/shipped"
@@ -164,7 +176,7 @@ new_repo; commit_init; mkdir -p "$(dirname "$repo")/wts"; git -C "$repo" config 
 check "xwf.worktreeRoot relative to main checkout" "$out" 0 "$code" "worktree=$(dirname "$repo")/wts/repo-xwf-bar"
 
 new_repo; commit_init; mkdir -p "$repo/.workflow/alpha"; wt="$(dirname "$repo")/repo-xwf-beta"
-git -C "$repo" worktree add -q -b xwf/beta "$wt" main; run "$repo"
+git -C "$repo" worktree add -q -b xwf/main/beta "$wt" main; run "$repo"
 check "features from dirs and branches, sorted" "$out" 0 "$code" "features=alpha,beta"
 
 if [[ $failures -gt 0 ]]; then
