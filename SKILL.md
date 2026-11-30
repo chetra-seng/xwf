@@ -44,7 +44,7 @@ Dispatch on the first word of the arguments the user passed:
 - Empty -> detect the stage of each open feature (table below), report its status, offer the next stage, and continue on confirmation.
 - Anything else -> treat all arguments as a feature request; read `stages/feature.md` and follow it.
 
-Slug selection:
+Slug selection (open feature = a slug in `features` whose `SPEC.md` is not `Status: finished`):
 
 1. An explicit slug argument wins.
 2. Else, if exactly one open feature exists in `features`, use it.
@@ -63,6 +63,7 @@ Detect from the tracker files in `dir` (per feature in `features` when no slug i
 | PROGRESS.md has todo/in-progress/review rows | run | resume run |
 | any row `blocked` | blocked | show blocker, ask the user |
 | all rows `done` | finish | finish |
+| SPEC.md `Status: finished` | closed | none (not an open feature) |
 
 ## 4. Global rules
 

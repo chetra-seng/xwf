@@ -7,7 +7,7 @@ Table: `| ID | Status | Model | Attempts | Note |`
 - ID: task ID from TASKS.md.
 - Status: one of the values below.
 - Model: model that ran the latest attempt.
-- Attempts: number of attempts at the current model level.
+- Attempts: failed attempts, running total across model levels (per-level count is in Note).
 - Note: see below.
 
 ## Status values

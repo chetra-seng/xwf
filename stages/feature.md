@@ -14,7 +14,7 @@ Goal: turn a request into an approved `SPEC.md`.
 5. First round includes the slug proposal. After the user replies:
    - Run `scripts/resolve.sh <slug>`.
    - Workflow layout: create `.workflow/<slug>/` (`dir`). If it already exists, stop and ask whether to resume it or choose another slug.
-   - Root layout: if `features=root` (a feature is already open at the root), refuse; tell the user to finish it first with `/xwf finish`.
+   - Root layout: if `features=root` and root `SPEC.md` is not `Status: finished` (a feature is already open at the root), refuse; tell the user to finish it first with `/xwf finish`. If it is finished, ask before overwriting the four root files.
    - Write `<dir>/REQUEST.md` with the user's request verbatim. No rewording, no summary.
 6. Repeat question rounds until scope, edge cases, and acceptance are clear. Do not ask what the code answers.
 7. Fill `templates/SPEC.md` into `<dir>/SPEC.md` with first line `Status: draft`. Acceptance criteria numbered and testable. Unresolved items go to Open questions.

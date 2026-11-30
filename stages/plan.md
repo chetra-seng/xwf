@@ -2,7 +2,7 @@
 
 Goal: split an approved spec into `TASKS.md` and create `PROGRESS.md`.
 
-Precondition: `<dir>/SPEC.md` first line is `Status: approved`. Otherwise refuse and name the command to run instead (`/xwf feature <request>` or `/xwf <slug>` to continue the interview). If `TASKS.md` already exists, refuse and name `/xwf run <slug>`.
+Precondition: `<dir>/SPEC.md` first line is `Status: approved`. Otherwise refuse and name the command to run instead (`/xwf feature <request>`, or bare `/xwf` to continue the interview). If `TASKS.md` already exists, refuse and name `/xwf run <slug>`.
 
 ## Steps
 
