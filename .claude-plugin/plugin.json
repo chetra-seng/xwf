@@ -1,6 +1,6 @@
 {
   "name": "xwf",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Spec-first feature workflow: interview, SPEC.md approval, TASKS.md, tiered subagent execution with per-task review, worktree per feature, finish.",
   "author": {
     "name": "Chetra Seng",

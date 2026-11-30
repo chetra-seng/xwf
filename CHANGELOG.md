@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.4.0](https://github.com/chetra-seng/xwf/compare/v0.3.0...v0.4.0) (2026-11-30)
+
+
+### ⚠ BREAKING CHANGES
+
+* xwf.* git config keys are no longer read. Install jq and run /xwf-setup again.
+* feature branches are now xwf/<base>/<slug>. Rename old branches with git branch -m xwf/<slug> xwf/main/<slug>.
+
+### Features
+
+* merge features back into the branch they started from ([bb6267f](https://github.com/chetra-seng/xwf/commit/bb6267f123e662a2a78332548d91c61bf79131e1))
+* store settings in user, project and local files ([e583614](https://github.com/chetra-seng/xwf/commit/e58361440aa41b4c8b5b5249500f71d4ed105b60))
+
 ## [0.3.0](https://github.com/chetra-seng/xwf/compare/v0.2.0...v0.3.0) (2026-11-30)
 
 
