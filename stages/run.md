@@ -9,9 +9,9 @@ Precondition: `<dir>/TASKS.md` and `<dir>/PROGRESS.md` exist. Otherwise refuse a
 1. Resume from `PROGRESS.md`. Rows `in-progress` with no live subagent -> set to `todo` (keep Attempts). Rows `review` -> review the working changes to their Files (step 4). Rows `done` stay done. Rows `blocked`: without `--auto`, show the blocker and ask the user before continuing.
 2. Start a round: pick every `todo` task whose dependencies are all `done` and whose Files do not overlap any running task. Concurrency cap: 4 running tasks.
 3. For each picked task:
-   - Select the model from its Level via `reference/difficulty.md`.
+   - Select the model from its Level and the launcher via `reference/difficulty.md` (omp first, Claude Code if omp is not installed).
    - Set status `in-progress`, Model, and update `PROGRESS.md`.
-   - Spawn a subagent with the brief below. Subagents never see this skill; the brief must be self-contained.
+   - Launch a subagent with the brief below. Subagents never see this skill; the brief must be self-contained.
 4. Review each task as soon as its subagent finishes (do not wait for the round). Set status `review`.
    - Check every acceptance criterion against the diff of the task's files.
    - Check no file outside Allowed files changed.
