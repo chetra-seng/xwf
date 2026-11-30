@@ -1,67 +1,146 @@
 # xwf
 
-A spec-first feature workflow packaged as an agent skill, for Claude Code and omp.
-
-It runs only when you invoke it: `/xwf` in Claude Code, `/skill:xwf` in omp. `disable-model-invocation: true` keeps the model from triggering it on its own in both (omp treats it as hidden from the model's skill catalog).
+A spec-first feature workflow packaged as agent skills, for Claude Code, omp, and any harness that reads Agent Skills.
 
 ```
-interview -> SPEC.md (you approve) -> TASKS.md -> subagents per task, each reviewed -> finish
+interview -> SPEC.md (you approve) -> TASKS.md -> subagents per task, each reviewed -> finish (rebase, test, merge)
 ```
+
+Each feature gets its own git branch (`xwf/<slug>`) and its own worktree, so you can work on several features at once and merge them one at a time.
+
+Every command is its own skill, so each one shows up in the slash menu. All commands run only when you type them: `disable-model-invocation: true` keeps the model from starting them on its own.
 
 ## Install
 
-The repo root is the skill folder. Clone it anywhere, then link it into the skills directory your harness scans:
+Pick one path. Which one suits you:
+
+| Harness | Recommended path |
+|---|---|
+| Claude Code | 1. Plugin marketplace |
+| Codex, Cursor, OpenCode, and other Agent Skills harnesses (also Claude Code) | 2. `npx skills add` |
+| omp, or anyone who wants updates through `git pull` | 3. Manual clone + symlink |
+
+### 1. Claude Code plugin marketplace
+
+```text
+/plugin marketplace add chetra-seng/xwf
+/plugin install xwf@xwf
+```
+
+The shell equivalents are `claude plugin marketplace add chetra-seng/xwf` and `claude plugin install xwf@xwf`.
+
+- **Commands you see:** `/xwf:xwf`, `/xwf:init`, `/xwf:feature`, `/xwf:plan`, `/xwf:run`, `/xwf:review`, `/xwf:finish`, `/xwf:auto`. Plugin commands are always namespaced. Bare `/xwf` also works, because no built-in uses that name. Bare `/run`, `/plan`, `/init`, and `/review` don't reach xwf, because Claude Code's own commands already use those names.
+- **Update:** `/plugin marketplace update xwf`, or `claude plugin update xwf@xwf`. You can also turn on auto-update for the marketplace in `/plugin` → Marketplaces.
+- **Uninstall:** `/plugin uninstall xwf@xwf`, or `claude plugin uninstall xwf@xwf`. Then `/plugin marketplace remove xwf` if you want the marketplace gone too.
+
+### 2. `npx skills add` (Claude Code, Codex, Cursor and others)
+
+Uses the [skills CLI](https://github.com/vercel-labs/skills). It needs Node.js 22.20 or later.
+
+```sh
+npx skills add chetra-seng/xwf                                   # pick skills and agents interactively
+npx skills add chetra-seng/xwf --skill '*' -a claude-code -g -y  # everything, for Claude Code, user-wide
+npx skills add chetra-seng/xwf --list                            # list without installing
+```
+
+Drop `-g` to install into the current project instead. Use `-a codex`, `-a cursor`, and so on for other agents.
+
+- **Commands you see:** `/xwf`, `/xwf-init`, `/xwf-feature`, `/xwf-plan`, `/xwf-run`, `/xwf-review`, `/xwf-finish`, `/xwf-auto`. In other harnesses, use that harness's way of invoking a skill by name.
+- **Update:** `npx skills update` (add `-g` for user-wide installs).
+- **Uninstall:** `npx skills remove xwf xwf-init xwf-feature xwf-plan xwf-run xwf-review xwf-finish xwf-auto` (add `-g` for user-wide installs).
+
+Each skill is self-contained: it carries its own copy of the shared stage files, so installing a single skill still works.
+
+### 3. Manual clone + symlink (omp, or `git pull` updates)
 
 ```sh
 git clone https://github.com/chetra-seng/xwf.git
 cd xwf
 
 # omp (user skills in ~/.agents/skills)
-mkdir -p ~/.agents/skills && ln -s "$PWD" ~/.agents/skills/xwf
+mkdir -p ~/.agents/skills && for s in standalone/*/; do ln -sfn "$PWD/$s" ~/.agents/skills/"$(basename "$s")"; done
 
 # Claude Code (user skills in ~/.claude/skills)
-mkdir -p ~/.claude/skills && ln -s "$PWD" ~/.claude/skills/xwf
+mkdir -p ~/.claude/skills && for s in standalone/*/; do ln -sfn "$PWD/$s" ~/.claude/skills/"$(basename "$s")"; done
 ```
 
-Use either or both. Start a new session afterwards so the skill list is rescanned. To update, `git pull` in the clone.
+Start a new session afterwards so the skill list is rescanned.
+
+- **Commands you see:** Claude Code: `/xwf`, `/xwf-run`, and so on. omp: `/skill:xwf`, `/skill:xwf-run`, and so on.
+- **Update:** `git pull` in the clone. Run the link loop again only if a release adds a skill.
+- **Uninstall:** `rm ~/.agents/skills/xwf ~/.agents/skills/xwf-*` (or the same under `~/.claude/skills`), then delete the clone.
+
+An earlier version linked the repo root as one `xwf` skill. Remove that link (`rm ~/.agents/skills/xwf`) before running the loop. `ln -sfn` replaces it for you.
 
 ## Commands
 
+Names below use the skill-install form. With the plugin, use `/xwf:<command>` instead (`/xwf-run` → `/xwf:run`, `/xwf` → `/xwf:xwf` or `/xwf`).
+
 | Command | What it does |
 |---|---|
-| `/xwf` | Shows the status of each open feature and offers the next step |
-| `/xwf init` | Decides where tracker files live and whether git tracks them |
-| `/xwf feature <request>` | Interviews you, then writes `SPEC.md` and waits for your approval |
-| `/xwf <request>` | Same as `feature` |
-| `/xwf plan [slug]` | Splits the approved spec into tasks (`TASKS.md`, `PROGRESS.md`) |
-| `/xwf run [--auto] [slug]` | Runs the tasks through subagents and reviews each one |
-| `/xwf review [task-id] [slug]` | Re-reviews one task, or the whole feature against the spec |
-| `/xwf finish [slug]` | Runs the full test suite and closes the feature |
-| `/xwf auto <request> [--no-gate]` | Runs feature -> plan -> run --auto -> finish in one go |
+| `/xwf` | Shows the stage of each open feature (and its worktree) and offers the next step |
+| `/xwf <request>` | Same as `/xwf-feature <request>` |
+| `/xwf-init` | Decides where tracker files live and whether git tracks them |
+| `/xwf-feature <request>` | Creates branch `xwf/<slug>` and its worktree, interviews you, writes `SPEC.md`, and waits for your approval |
+| `/xwf-plan [slug]` | Splits the approved spec into tasks (`TASKS.md`, `PROGRESS.md`) and warns about file overlap with other open features |
+| `/xwf-run [--auto] [--parallel] [slug]` | Runs the tasks through subagents and reviews each one |
+| `/xwf-review [task-id] [slug]` | Re-reviews one task, or the whole feature against the spec |
+| `/xwf-finish [slug]` | Runs the full suite, rebases onto the default branch, runs the suite again, then asks before merging and cleaning up |
+| `/xwf-auto <request> [--no-gate]` | Runs feature -> plan -> run --auto -> finish in one go |
 
-`auto` still stops once, for spec approval. `--no-gate` skips that stop. Use it only for small, well-defined changes.
+`auto` still stops for spec approval. `--no-gate` skips that stop; use it only for small, well-defined changes. `finish` always asks before it merges and before it removes the worktree or branch, including under `auto`.
+
+`argument-hint` shows the expected arguments as you type. Claude Code skills can't complete argument values such as feature slugs, so run `/xwf` to see them.
+
+## Features, branches and worktrees
+
+`/xwf-feature` starts every feature from the default branch, on a branch named `xwf/<slug>`, in its own worktree:
+
+```
+~/code/myapp                  main checkout (default branch)
+~/code/myapp-xwf-dark-mode    worktree on xwf/dark-mode
+~/code/myapp-xwf-csv-export   worktree on xwf/csv-export
+```
+
+- **Location:** worktrees go next to the main checkout and are named `<repo>-xwf-<slug>`. To put them somewhere else, set a parent directory with `git config xwf.worktreeRoot <dir>` (add `--global` for every repo). A relative path resolves from the main checkout.
+- **Claude Code:** the worktree is outside the session's working directory. Run `/add-dir <worktree>` (or start Claude Code inside the worktree) so edits there don't prompt for permission.
+- **All later stages for a feature** (plan, run, review, finish) run inside its worktree. Run them from the worktree and the slug is picked up from the branch name.
+- **A new worktree has only tracked files.** Before the first test run, xwf installs dependencies with the project's own command (it asks first, except under `--auto`). It lists ignored local config such as `.env` and asks before copying it in.
+
+### Several features in parallel
+
+You can have any number of features open, each in its own worktree and session.
+
+- **Shared ports and databases:** each worktree needs its own dev-server ports and test database if the project's tests use them. xwf doesn't change your config. When it creates a worktree, it warns about obvious clashes: a fixed `PORT`, `server.port`, `ports:` in docker-compose, or a test database URL with a fixed name. Either run one feature's server and tests at a time, or give each worktree its own values, for example through environment variables.
+- **Overlapping files:** `/xwf-plan` compares the new feature's task files with those of the other open features. It calls out lockfiles, dependency manifests, and database migration numbering explicitly, since those are the usual merge conflicts.
+- **Merging stays serial.** `/xwf-finish` takes a repo-wide merge lock. It rebases the feature onto the latest default branch, reruns the full suite, and asks before it merges (fast-forward by default, or your repo's convention). The next feature to finish rebases onto the updated default branch and reruns its tests before it merges. xwf never force-pushes and never pushes unless you ask.
+
+### Tasks inside a feature
+
+- **Default: one task at a time** in the feature worktree. Review and the task's Verify command run only after the subagent has stopped editing. That matters for compiled stacks such as Maven and Gradle, where a single test compiles the whole module.
+- **`/xwf-run --parallel`:** up to 4 tasks at once. Each one gets its own worktree on a branch `xwf-task/<slug>/<ID>`, created from the feature branch. After a task passes review, xwf cherry-picks it onto `xwf/<slug>` one task at a time and reruns its Verify command there. A conflict sends the task back to run again on the updated feature branch.
 
 ## Tracker files
 
-Each feature keeps four files: `REQUEST.md`, `SPEC.md`, `TASKS.md` and `PROGRESS.md`. They can live in one of two places:
+Each feature keeps four files: `REQUEST.md`, `SPEC.md`, `TASKS.md` and `PROGRESS.md`. They live in the feature's worktree, in one of two layouts:
 
-- **workflow** (default): `.workflow/<slug>/`. Several features can be open at once.
-- **root**: the repo root, one feature at a time. Used only when your git ignore rules already ignore a root-level `REQUEST.md`.
+- **workflow** (default): `.workflow/<slug>/`.
+- **root**: the worktree root. Used only when your git ignore rules already ignore a root-level `REQUEST.md`.
 
 Your git ignore rules decide whether the files are committed. There is no config file.
 
-- **tracked**: each tracker file is committed with the task it belongs to. When a feature finishes, its files stay as history.
-- **untracked**: tracker files are never staged. When a feature finishes, xwf asks before deleting them.
+- **tracked:** each tracker file is committed on the feature branch with the task it belongs to, and merges with the feature as history.
+- **untracked:** tracker files are never staged. They exist only in the worktree, so before `finish` removes the worktree it offers to copy them to `.workflow/<slug>/` in the main checkout.
 
-`/xwf init` sets this up the first time. It asks you to choose one of three options:
+`/xwf-init` sets this up the first time. Run it on the default branch, so new feature branches inherit the setup. It asks you to choose one of three options:
 
 | Option | What init does |
 |---|---|
 | Track in git | Commits `.workflow/.gitkeep` |
-| Ignore just for me | Adds `.workflow/` to `.git/info/exclude` |
+| Ignore just for me | Adds `.workflow/` to `.git/info/exclude` (shared by all worktrees) |
 | Ignore for the team | Adds `.workflow/` to `.gitignore` and commits it |
 
-`scripts/resolve.sh [slug]` works out the layout and mode, and prints them as `key=value` lines.
+`core/scripts/resolve.sh [slug]` works out the layout, mode, default branch, the feature's branch, and its worktree, and prints them as `key=value` lines. It works from the main checkout and from any worktree.
 
 ## Subagents and models
 
@@ -76,30 +155,47 @@ Each task gets a level, and each level maps to a model:
 xwf starts each subagent with the first option that works:
 
 1. **omp's task tool**, when xwf is running inside omp. It needs `task.perCallModel: on`, with the models listed under `modelRoles` in your omp config, or models you tagged with `^` in your message.
-2. **The omp command line**, from any harness where `omp` is installed. It runs `omp -p --model <tier>`, with one session per task so findings can go back to the same subagent.
+2. **The omp command line**, from any harness where `omp` is installed. It runs `omp -p --model <tier> --cwd <worktree>`, with one session per task so findings can go back to the same subagent.
 3. **Claude Code's subagent tool**, when omp is not installed.
 4. **The default model**, noted in `PROGRESS.md`.
 
-xwf reviews each task as soon as its subagent finishes.
+xwf reviews each task as soon as its subagent finishes. It sorts every failure into one of two kinds:
 
-- **Pass:** xwf commits that task, one commit per task.
-- **Fail:** xwf sends the findings back to the same subagent.
-- **Two failed attempts:** the task moves up one level and starts again on that level's model.
-- **Fails on opus:** the task is marked `blocked`.
+- **`agent`** (the implementation is wrong): the findings go back to the same subagent. After two failures at one level, the task moves up a level and starts again on that level's model. Two failures on opus mark the task `blocked`.
+- **`task`** (the task itself is wrong: a broken Verify command, a criterion that contradicts the code or spec, a file missing from its file list): the task is blocked straight away and xwf asks you how to fix the task. It doesn't burn attempts climbing from haiku to opus. Under `--auto`, xwf blocks it, skips the tasks that depend on it, and carries on with the rest.
+
+`PROGRESS.md` tracks attempts per level and in total, in separate columns. When a task adds or changes dependencies, its file list includes both the manifest and the lockfile. A lockfile that the package manager regenerated is not a review failure.
 
 ## Layout
 
 ```
-SKILL.md              router: resolves trackers, dispatches to a stage
-stages/*.md           one file per command
-reference/            difficulty levels, PROGRESS.md format
-templates/            SPEC.md, TASKS.md, PROGRESS.md
-scripts/resolve.sh    tracker layout and mode resolver
-tests/resolve_test.sh resolver tests, isolated from your git config
+core/                        shared logic, the single source (edit here)
+  CORE.md                    resolve trackers, command names, slug selection, stage detection, global rules
+  stages/*.md                one file per command; status.md is the bare /xwf router
+  reference/                 difficulty levels, PROGRESS.md format, worktrees, files/lockfiles
+  templates/                 SPEC.md, TASKS.md, PROGRESS.md
+  scripts/resolve.sh         tracker, mode, and worktree resolver
+skills/<command>/SKILL.md    generated: Claude Code plugin wrappers (read core/ via ${CLAUDE_PLUGIN_ROOT})
+standalone/<skill>/          generated: self-contained skills for npx skills and symlink installs (wrapper + copy of core/)
+.claude-plugin/              plugin.json and marketplace.json
+skills.sh.json               points the skills CLI at standalone/
+scripts/build.sh             regenerates skills/ and standalone/ from core/; --check fails on drift
+tests/                       resolver, build, and install tests
 ```
 
-## Tests
+Each wrapper is a few lines. It tells the model where xwf home is and which command form to show, then has it read `CORE.md` and its own stage file. Stage files load only when their stage starts, including under `auto`.
+
+Plugin skills are marked `metadata.internal`, so the skills CLI lists only the standalone ones.
+
+## Development
+
+Edit only `core/`. Then:
 
 ```sh
-tests/resolve_test.sh
+scripts/build.sh          # regenerate skills/ and standalone/
+tests/resolve_test.sh     # resolver, including worktree cases
+tests/build_test.sh       # generated trees match core/, names, paths, manifests
+tests/install_test.sh     # optional, needs network: npx skills list/install, plugin details
 ```
+
+CI runs `resolve_test.sh` and `build_test.sh`, so a stale `standalone/` copy fails the build. Plugin users stay on the `version` in `.claude-plugin/plugin.json` until it changes, so bump it with each release.
