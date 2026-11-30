@@ -207,6 +207,7 @@ skills/<command>/SKILL.md    generated: Claude Code plugin wrappers (read core/ 
 standalone/<skill>/          generated: self-contained skills for npx skills and symlink installs (wrapper + copy of core/)
 .claude-plugin/              plugin.json and marketplace.json
 skills.sh.json               points the skills CLI at standalone/
+release-please-config.json   release-please settings; .release-please-manifest.json holds the current version
 scripts/build.sh             regenerates skills/ and standalone/ from core/; --check fails on drift
 tests/                       resolver, build, and install tests
 ```
@@ -226,4 +227,10 @@ tests/build_test.sh       # generated trees match core/, names, paths, manifests
 tests/install_test.sh     # optional, needs network: npx skills list/install, plugin details
 ```
 
-CI runs `resolve_test.sh` and `build_test.sh`, so a stale `standalone/` copy fails the build. Plugin users stay on the `version` in `.claude-plugin/plugin.json` until it changes, so bump it with each release.
+CI runs `resolve_test.sh` and `build_test.sh`, so a stale `standalone/` copy fails the build.
+
+## Releases
+
+[release-please](https://github.com/googleapis/release-please) handles versions. Commit with [Conventional Commits](https://www.conventionalcommits.org/) (`feat:`, `fix:`, `docs:`, `feat!:` for breaking changes). Each push to `main` updates an open release PR that bumps `version` in `.claude-plugin/plugin.json` and adds a `CHANGELOG.md` entry. Merging that PR tags `vX.Y.Z` and publishes the GitHub release. Plugin users stay on a version until it changes, so release by merging the PR. Before 1.0.0, breaking changes bump the minor version.
+
+The repo setting Actions → General → "Allow GitHub Actions to create and approve pull requests" must be on. Release PRs opened with the default `GITHUB_TOKEN` don't trigger the test workflow; to get CI on them, add a `RELEASE_PLEASE_TOKEN` secret (a fine-grained token with contents and pull-request write access).
