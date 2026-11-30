@@ -2,7 +2,7 @@
 
 A spec-first feature workflow packaged as an agent skill, for Claude Code and omp.
 
-It runs only when you invoke it with `/xwf`. The model never triggers it on its own.
+It is meant to run only when you invoke it with `/xwf`. In Claude Code, `disable-model-invocation: true` stops the model from triggering it on its own; other harnesses (omp included) rely on the skill description, which says it is manual-only.
 
 ```
 interview -> SPEC.md (you approve) -> TASKS.md -> subagents per task, each reviewed -> finish
