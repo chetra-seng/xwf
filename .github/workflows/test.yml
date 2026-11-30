@@ -13,5 +13,7 @@ jobs:
         run: bash tests/resolve_test.sh
       - name: omp-agents.sh
         run: bash tests/omp_agents_test.sh
+      - name: install Claude Code CLI (for claude plugin validate)
+        run: npm install -g @anthropic-ai/claude-code
       - name: build
         run: bash tests/build_test.sh

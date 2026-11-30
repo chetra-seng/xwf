@@ -82,6 +82,8 @@ if command -v claude >/dev/null 2>&1; then
   else
     fail "claude plugin validate" "$out"
   fi
+elif [[ -n "${CI:-}" ]]; then
+  fail "claude plugin validate (claude not installed in CI)"
 else
   echo "SKIP claude plugin validate (claude not installed)"
 fi
