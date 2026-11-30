@@ -1,0 +1,3 @@
+# xwf ships tracker templates; keep them tracked even when a global ignore lists these names.
+!/core/templates/*.md
+!/standalone/*/templates/*.md
