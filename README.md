@@ -155,7 +155,7 @@ Each task gets a level, and each level maps to a model (change it with the setti
 
 By default (`launcher = auto`), xwf starts each subagent with the first option that works:
 
-1. **omp's task tool**, when xwf is running inside omp. It needs `task.perCallModel: on`, with the models listed under `modelRoles` in your omp config, or models you tagged with `^` in your message.
+1. **omp's task tool**, when xwf is running inside omp. Subagents show in omp's Agent Hub (Alt+A). xwf writes three project agents, `xwf-low`, `xwf-mid` and `xwf-high`, to `.omp/agents/` in the repo you started omp in, each pinned to its level's model, and hides them from git through `.git/info/exclude`. omp runs a project agent on the model in its file, so this needs no omp config change. The files are regenerated from your xwf settings, so don't edit them.
 2. **The omp command line**, from any harness where `omp` is installed. It runs `omp -p --model <tier> --cwd <worktree>`, with one session per task so findings can go back to the same subagent. These run headless: they don't appear in omp's Agent Hub (Alt+A) or any terminal pane; each one's output is a log file.
 3. **Claude Code's subagent tool**, when omp is not installed.
 4. **The default model**, noted in `PROGRESS.md`.
@@ -176,16 +176,7 @@ git config --global xwf.launcher omp
 git config --global xwf.midModel anthropic/claude-sonnet-5-5
 ```
 
-With `launcher = omp`, omp itself decides whether a task may pick its own model: only your global omp config can allow it, never a plugin or a repo. Without it, every subagent runs on the session's model and xwf notes that in `PROGRESS.md`. To keep the per-level models, add this to `~/.omp/agent/config.yml` (role names are free; the values must match the xwf model settings):
-
-```yaml
-task:
-  perCallModel: on
-modelRoles:
-  xwf_low: anthropic/claude-haiku-5-5
-  xwf_mid: anthropic/claude-sonnet-5-5
-  xwf_high: anthropic/claude-opus-5-5
-```
+Inside omp, give models as exact `provider/model-id` (`omp models anthropic` lists them); `/xwf-config` offers the list.
 
 xwf reviews each task as soon as its subagent finishes. It sorts every failure into one of two kinds:
 
@@ -203,6 +194,7 @@ core/                        shared logic, the single source (edit here)
   reference/                 difficulty levels, PROGRESS.md format, worktrees, files/lockfiles
   templates/                 SPEC.md, TASKS.md, PROGRESS.md
   scripts/resolve.sh         tracker, mode, and worktree resolver
+  scripts/omp-agents.sh      writes the xwf-low/mid/high omp project agents
 skills/<command>/SKILL.md    generated: Claude Code plugin wrappers (read core/ via ${CLAUDE_PLUGIN_ROOT})
 standalone/<skill>/          generated: self-contained skills for npx skills and symlink installs (wrapper + copy of core/)
 .claude-plugin/              plugin.json and marketplace.json
@@ -223,11 +215,12 @@ Edit only `core/`. Then:
 ```sh
 scripts/build.sh          # regenerate skills/ and standalone/
 tests/resolve_test.sh     # resolver, including worktree cases
+tests/omp_agents_test.sh  # omp project agent writer
 tests/build_test.sh       # generated trees match core/, names, paths, manifests
 tests/install_test.sh     # optional, needs network: npx skills list/install, plugin details
 ```
 
-CI runs `resolve_test.sh` and `build_test.sh`, so a stale `standalone/` copy fails the build.
+CI runs `resolve_test.sh`, `omp_agents_test.sh` and `build_test.sh`, so a stale `standalone/` copy fails the build.
 
 ## Releases
 
