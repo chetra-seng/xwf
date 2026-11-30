@@ -162,7 +162,7 @@ By default (`launcher = auto`), xwf starts each subagent with the first option t
 
 ### Settings
 
-xwf settings are git config keys, like `xwf.worktreeRoot`. Run `/xwf-config` to see and change them; it asks whether to set them for this repo or globally. Or set them yourself with `git config` (add `--global` for every repo). The repo value wins.
+xwf settings are git config keys. Run `/xwf-config` to see and change them; it asks whether to set them for this repo or globally. Or set them yourself with `git config` (add `--global` for every repo). The repo value wins.
 
 | Key | Values | Default | Effect |
 |---|---|---|---|
@@ -170,6 +170,7 @@ xwf settings are git config keys, like `xwf.worktreeRoot`. Run `/xwf-config` to 
 | `xwf.lowModel` | model name or `provider/model-id` | `haiku` | Model for LOW tasks |
 | `xwf.midModel` | same | `sonnet` | Model for MID tasks |
 | `xwf.highModel` | same | `opus` | Model for HIGH tasks |
+| `xwf.worktreeRoot` | directory | parent of the main checkout | Where feature worktrees go; a relative path resolves from the main checkout |
 
 ```sh
 git config --global xwf.launcher omp
