@@ -29,7 +29,7 @@ Pick one path. Which one suits you:
 
 The shell equivalents are `claude plugin marketplace add chetra-seng/xwf` and `claude plugin install xwf@xwf`.
 
-- **Commands you see:** `/xwf:xwf`, `/xwf:init`, `/xwf:feature`, `/xwf:plan`, `/xwf:run`, `/xwf:review`, `/xwf:finish`, `/xwf:auto`. Plugin commands are always namespaced. Bare `/xwf` also works, because no built-in uses that name. Bare `/run`, `/plan`, `/init`, and `/review` don't reach xwf, because Claude Code's own commands already use those names.
+- **Commands you see:** `/xwf:xwf`, `/xwf:init`, `/xwf:feature`, `/xwf:plan`, `/xwf:run`, `/xwf:review`, `/xwf:finish`, `/xwf:auto`, `/xwf:config`. Plugin commands are always namespaced. Bare `/xwf` also works, because no built-in uses that name. Bare `/run`, `/plan`, `/init`, `/review`, and `/config` don't reach xwf, because Claude Code's own commands already use those names.
 - **Update:** `/plugin marketplace update xwf`, or `claude plugin update xwf@xwf`. You can also turn on auto-update for the marketplace in `/plugin` → Marketplaces.
 - **Uninstall:** `/plugin uninstall xwf@xwf`, or `claude plugin uninstall xwf@xwf`. Then `/plugin marketplace remove xwf` if you want the marketplace gone too.
 
@@ -45,9 +45,9 @@ npx skills add chetra-seng/xwf --list                            # list without 
 
 Drop `-g` to install into the current project instead. Use `-a codex`, `-a cursor`, and so on for other agents.
 
-- **Commands you see:** `/xwf`, `/xwf-init`, `/xwf-feature`, `/xwf-plan`, `/xwf-run`, `/xwf-review`, `/xwf-finish`, `/xwf-auto`. In other harnesses, use that harness's way of invoking a skill by name.
+- **Commands you see:** `/xwf`, `/xwf-init`, `/xwf-feature`, `/xwf-plan`, `/xwf-run`, `/xwf-review`, `/xwf-finish`, `/xwf-auto`, `/xwf-config`. In other harnesses, use that harness's way of invoking a skill by name.
 - **Update:** `npx skills update` (add `-g` for user-wide installs).
-- **Uninstall:** `npx skills remove xwf xwf-init xwf-feature xwf-plan xwf-run xwf-review xwf-finish xwf-auto` (add `-g` for user-wide installs).
+- **Uninstall:** `npx skills remove xwf xwf-init xwf-feature xwf-plan xwf-run xwf-review xwf-finish xwf-auto xwf-config` (add `-g` for user-wide installs).
 
 Each skill is self-contained: it carries its own copy of the shared stage files, so installing a single skill still works.
 
@@ -87,6 +87,7 @@ Names below use the skill-install form. With the plugin, use `/xwf:<command>` in
 | `/xwf-review [task-id] [slug]` | Re-reviews one task, or the whole feature against the spec |
 | `/xwf-finish [slug]` | Runs the full suite, rebases onto the default branch, runs the suite again, then asks before merging and cleaning up |
 | `/xwf-auto <request> [--no-gate]` | Runs feature -> plan -> run --auto -> finish in one go |
+| `/xwf-config [<key> <value> \| <key> --unset] [--global]` | Shows xwf settings and changes them for this repo or globally (see [Settings](#settings)) |
 
 `auto` still stops for spec approval. `--no-gate` skips that stop; use it only for small, well-defined changes. `finish` always asks before it merges and before it removes the worktree or branch, including under `auto`.
 
@@ -144,7 +145,7 @@ Your git ignore rules decide whether the files are committed. There is no config
 
 ## Subagents and models
 
-Each task gets a level, and each level maps to a model:
+Each task gets a level, and each level maps to a model (change it with the settings below):
 
 | Level | Model |
 |---|---|
@@ -152,12 +153,39 @@ Each task gets a level, and each level maps to a model:
 | MID | sonnet |
 | HIGH | opus |
 
-xwf starts each subagent with the first option that works:
+By default (`launcher = auto`), xwf starts each subagent with the first option that works:
 
 1. **omp's task tool**, when xwf is running inside omp. It needs `task.perCallModel: on`, with the models listed under `modelRoles` in your omp config, or models you tagged with `^` in your message.
-2. **The omp command line**, from any harness where `omp` is installed. It runs `omp -p --model <tier> --cwd <worktree>`, with one session per task so findings can go back to the same subagent.
+2. **The omp command line**, from any harness where `omp` is installed. It runs `omp -p --model <tier> --cwd <worktree>`, with one session per task so findings can go back to the same subagent. These run headless: they don't appear in omp's Agent Hub (Alt+A) or any terminal pane; each one's output is a log file.
 3. **Claude Code's subagent tool**, when omp is not installed.
 4. **The default model**, noted in `PROGRESS.md`.
+
+### Settings
+
+xwf settings are git config keys, like `xwf.worktreeRoot`. Run `/xwf-config` to see and change them; it asks whether to set them for this repo or globally. Or set them yourself with `git config` (add `--global` for every repo). The repo value wins.
+
+| Key | Values | Default | Effect |
+|---|---|---|---|
+| `xwf.launcher` | `auto`, `omp`, `headless` | `auto` | `omp`: always use omp's task tool, so subagents show in the Agent Hub (Alt+A). `headless`: always use the omp command line. Outside omp, `omp` acts like `auto`. |
+| `xwf.lowModel` | model name or `provider/model-id` | `haiku` | Model for LOW tasks |
+| `xwf.midModel` | same | `sonnet` | Model for MID tasks |
+| `xwf.highModel` | same | `opus` | Model for HIGH tasks |
+
+```sh
+git config --global xwf.launcher omp
+git config --global xwf.midModel anthropic/claude-sonnet-5-5
+```
+
+With `launcher = omp`, omp itself decides whether a task may pick its own model: only your global omp config can allow it, never a plugin or a repo. Without it, every subagent runs on the session's model and xwf notes that in `PROGRESS.md`. To keep the per-level models, add this to `~/.omp/agent/config.yml` (role names are free; the values must match the xwf model settings):
+
+```yaml
+task:
+  perCallModel: on
+modelRoles:
+  xwf_low: anthropic/claude-haiku-5-5
+  xwf_mid: anthropic/claude-sonnet-5-5
+  xwf_high: anthropic/claude-opus-5-5
+```
 
 xwf reviews each task as soon as its subagent finishes. It sorts every failure into one of two kinds:
 

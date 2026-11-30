@@ -16,6 +16,20 @@ if [[ -n "$slug" && ! "$slug" =~ ^[a-z0-9][a-z0-9-]*$ ]]; then
   exit 2
 fi
 
+# User settings from git config (repo, then --global): subagent launcher and tier models.
+launcher=$(git -C "$root" config --get xwf.launcher || true)
+launcher=${launcher:-auto}
+if [[ ! "$launcher" =~ ^(auto|omp|headless)$ ]]; then
+  echo "error=invalid-launcher"
+  exit 2
+fi
+low_model=$(git -C "$root" config --get xwf.lowModel || true)
+mid_model=$(git -C "$root" config --get xwf.midModel || true)
+high_model=$(git -C "$root" config --get xwf.highModel || true)
+low_model=${low_model:-haiku}
+mid_model=${mid_model:-sonnet}
+high_model=${high_model:-opus}
+
 slug_re='^[a-z0-9][a-z0-9-]*$'
 
 # The main checkout is the first entry of `git worktree list`.
@@ -90,8 +104,9 @@ else
   dir=$root/.workflow
 fi
 
-printf 'root=%s\nmain_root=%s\ndefault_branch=%s\nbranch=%s\nlayout=%s\nmode=%s\nignore_source=%s\nfeatures=%s\n' \
-  "$root" "$main_root" "$default_branch" "$branch" "$layout" "$mode" "$ignore_source" "$features"
+printf 'root=%s\nmain_root=%s\ndefault_branch=%s\nbranch=%s\nlayout=%s\nmode=%s\nignore_source=%s\nfeatures=%s\nlauncher=%s\nlow_model=%s\nmid_model=%s\nhigh_model=%s\n' \
+  "$root" "$main_root" "$default_branch" "$branch" "$layout" "$mode" "$ignore_source" "$features" \
+  "$launcher" "$low_model" "$mid_model" "$high_model"
 
 if [[ -z "$slug" ]]; then
   printf 'dir=%s\n' "$dir"

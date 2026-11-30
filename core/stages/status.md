@@ -6,7 +6,7 @@ Router for bare `xwf`.
 
 Dispatch on the first word of the arguments the user passed:
 
-- `init`, `feature`, `auto`, `plan`, `run`, `review`, `finish` -> read `stages/<word>.md` and follow it with the remaining arguments.
+- `init`, `feature`, `auto`, `plan`, `run`, `review`, `finish`, `config` -> read `stages/<word>.md` and follow it with the remaining arguments.
 - Empty -> status (below).
 - Anything else -> treat all arguments as a feature request; read `stages/feature.md` and follow it.
 

@@ -11,8 +11,8 @@ if ! command -v npx >/dev/null 2>&1; then
   exit 0
 fi
 
-standalone="xwf xwf-auto xwf-feature xwf-finish xwf-init xwf-plan xwf-review xwf-run"
-plugin="auto feature finish init plan review run xwf"
+standalone="xwf xwf-auto xwf-config xwf-feature xwf-finish xwf-init xwf-plan xwf-review xwf-run"
+plugin="auto config feature finish init plan review run xwf"
 
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT

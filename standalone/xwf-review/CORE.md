@@ -10,6 +10,8 @@ The wrapper skill that sent you here defined three things. Use them throughout:
 
 ## 1. Resolve trackers
 
+`xwf config` is the exception: it needs no trackers, slug or stage. Skip sections 1-4 and follow only `stages/config.md`.
+
 Per feature the tracker files are `REQUEST.md`, `SPEC.md`, `TASKS.md`, `PROGRESS.md`.
 
 Run `bash <xwf home>/scripts/resolve.sh [slug]` from inside the target repo: the main checkout or any of its worktrees. Pass the slug when known. It prints `key=value` lines:
@@ -22,6 +24,8 @@ Run `bash <xwf home>/scripts/resolve.sh [slug]` from inside the target repo: the
 - `mode`: `unset`, `untracked`, or `tracked`.
 - `ignore_source`: `<file>:<line>:<pattern>` of the ignore rule that makes trackers untracked; empty otherwise.
 - `features`: comma-separated slugs: branches `xwf/<slug>` plus `.workflow/<slug>/` directories in `root`; empty if none.
+- `launcher`: subagent launcher preference from `git config xwf.launcher`: `auto` (default), `omp`, or `headless`. Use it in `reference/difficulty.md`.
+- `low_model`, `mid_model`, `high_model`: model per difficulty level from `git config xwf.lowModel` / `xwf.midModel` / `xwf.highModel`; defaults `haiku`, `sonnet`, `opus`.
 - `dir`: tracker directory. Without a slug: `<root>/.workflow` (or `root`). With a slug: inside the feature worktree when it exists; else `<root>/.workflow/<slug>` when that exists (a merged feature); else where `xwf feature` will create it.
 
 With a slug it also prints:
@@ -36,7 +40,7 @@ Act on `mode`:
 - `untracked` -> NEVER stage or commit tracker files.
 - `tracked` -> commit tracker updates together with the task they belong to.
 
-Any `error=` line -> stop and report the error to the user. Do not continue.
+Any `error=` line -> stop and report the error to the user. Do not continue. `error=invalid-launcher`: `xwf.launcher` must be `auto`, `omp` or `headless`; tell the user to fix it with `git config [--global] xwf.launcher <value>`.
 
 Git ignore rules are the only source of truth for mode. Do not create a config file.
 
