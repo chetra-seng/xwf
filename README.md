@@ -87,11 +87,80 @@ Names below use the skill-install form. With the plugin, use `/xwf:<command>` in
 | `/xwf-review [task-id] [slug]` | Re-reviews one task, or the whole feature against the spec |
 | `/xwf-finish [slug]` | Runs the full suite, rebases onto the default branch, runs the suite again, then asks before merging and cleaning up |
 | `/xwf-auto <request> [--no-gate]` | Runs feature -> plan -> run --auto -> finish in one go |
-| `/xwf-config [<key> <value> \| <key> --unset] [--global]` | Shows xwf settings and changes them for this repo or globally (see [Settings](#settings)) |
+| `/xwf-config [<key> <value> \| <key> --unset] [--global]` | Shows xwf settings and changes them for this repo or globally (see [Configuration](#configuration)) |
 
 `auto` still stops for spec approval. `--no-gate` skips that stop; use it only for small, well-defined changes. `finish` always asks before it merges and before it removes the worktree or branch, including under `auto`.
 
 `argument-hint` shows the expected arguments as you type. Claude Code skills can't complete argument values such as feature slugs, so run `/xwf` to see them.
+
+## Configuration
+
+xwf works without any setup. Change its settings only when you want a different launcher, other models per level, or worktrees in another place. Settings are git config keys under `xwf.*`. There is no config file, and nothing is committed to your repo.
+
+### Change settings with `/xwf-config`
+
+The command is `/xwf-config` with skill installs, `/xwf:config` with the Claude Code plugin, and `/skill:xwf-config` in omp.
+
+Run it without arguments to be guided:
+
+1. It shows every setting with its current value and where that value comes from (`global`, `local` for this repo, or the default).
+2. It asks where to save: **this repo** or **global** (every repo). Outside a git repo, it always saves globally.
+3. It asks which settings to change. For models it offers a list per level: the models `omp models` reports when omp is installed, otherwise `haiku`, `sonnet`, `opus`, or any model id you type.
+4. It checks the values, saves them with `git config`, and shows the values xwf will now use.
+
+Or pass the change directly:
+
+```text
+/xwf-config launcher omp --global                      use omp's task tool in every repo
+/xwf-config midModel anthropic/claude-sonnet-5-5       MID model for this repo (asks repo or global)
+/xwf-config highModel anthropic/claude-opus-5-5 --global
+/xwf-config launcher --unset --global                  back to the default
+```
+
+Key names work with or without the `xwf.` prefix and in any case (`launcher`, `xwf.midModel`, `midmodel`). Changes apply from the next xwf command; nothing needs a restart.
+
+### Settings
+
+| Key | Values | Default | What it changes |
+|---|---|---|---|
+| `xwf.launcher` | `auto`, `omp`, `headless` | `auto` | How subagents are started (see below) |
+| `xwf.lowModel` | model name or `provider/model-id` | `haiku` | Model for LOW tasks |
+| `xwf.midModel` | same | `sonnet` | Model for MID tasks |
+| `xwf.highModel` | same | `opus` | Model for HIGH tasks |
+| `xwf.worktreeRoot` | directory | parent of the main checkout | Where `/xwf-feature` creates worktrees; a relative path resolves from the main checkout |
+
+Launcher values:
+
+| Value | Inside omp | In Claude Code or another harness |
+|---|---|---|
+| `auto` | omp's task tool; subagents show in the Agent Hub (Alt+A) | `omp -p` processes if omp is installed, else Claude Code's subagent tool |
+| `omp` | omp's task tool only | same as `auto` |
+| `headless` | `omp -p` processes only: no Agent Hub entry, output goes to a log file | `omp -p` processes; without omp, falls back to Claude Code's subagent tool |
+
+Inside omp, give models as exact `provider/model-id` (`omp models anthropic` lists them). Short names such as `sonnet` work everywhere else.
+
+### How the settings are used
+
+- **When they are read:** every xwf command starts by running `scripts/resolve.sh`, which reads the `xwf.*` keys and fills in the defaults. To see what xwf will use, run `/xwf-config` and change nothing.
+- **Models:** `/xwf-plan` gives each task a level. `/xwf-run` starts that task's subagent on the level's model. After two failed reviews at one level, the task moves up a level and its new subagent uses that level's model.
+- **Inside omp:** before it starts subagents, `/xwf-run` writes three agent files, `.omp/agents/xwf-low.md`, `xwf-mid.md` and `xwf-high.md`, in the repo where you started omp. Each is pinned to its level's model, and each subagent is started as one of these agents. omp runs an agent on the model in its file, so you don't change your omp config. xwf adds the files to `.git/info/exclude`, so they never show in `git status`. It rewrites them when a model setting changes, so don't edit them by hand.
+- **Worktrees:** `/xwf-feature` creates a feature's worktree at `<xwf.worktreeRoot>/<repo>-xwf-<slug>`. Existing worktrees stay where they are.
+
+### Where settings are stored
+
+| Scope | File | Applies to |
+|---|---|---|
+| global | `~/.gitconfig` | every repo |
+| this repo | `<repo>/.git/config` | this repo and all its worktrees; wins over global |
+
+Neither file is committed, so your settings don't reach your team. You can also manage them with plain git:
+
+```sh
+git config --get-regexp '^xwf\.'               # what is set (repo and global)
+git config --global xwf.launcher omp           # set globally
+git config xwf.midModel anthropic/claude-sonnet-5-5   # set for this repo
+git config --global --unset xwf.launcher       # back to the default
+```
 
 ## Features, branches and worktrees
 
@@ -103,7 +172,7 @@ Names below use the skill-install form. With the plugin, use `/xwf:<command>` in
 ~/code/myapp-xwf-csv-export   worktree on xwf/csv-export
 ```
 
-- **Location:** worktrees go next to the main checkout and are named `<repo>-xwf-<slug>`. To put them somewhere else, set a parent directory with `git config xwf.worktreeRoot <dir>` (add `--global` for every repo). A relative path resolves from the main checkout.
+- **Location:** worktrees go next to the main checkout and are named `<repo>-xwf-<slug>`. To put them somewhere else, set `xwf.worktreeRoot` (see [Configuration](#configuration)).
 - **Claude Code:** the worktree is outside the session's working directory. Run `/add-dir <worktree>` (or start Claude Code inside the worktree) so edits there don't prompt for permission.
 - **All later stages for a feature** (plan, run, review, finish) run inside its worktree. Run them from the worktree and the slug is picked up from the branch name.
 - **A new worktree has only tracked files.** Before the first test run, xwf installs dependencies with the project's own command (it asks first, except under `--auto`). It lists ignored local config such as `.env` and asks before copying it in.
@@ -145,7 +214,7 @@ Your git ignore rules decide whether the files are committed. There is no config
 
 ## Subagents and models
 
-Each task gets a level, and each level maps to a model (change it with the settings below):
+Each task gets a level, and each level maps to a model. These are the defaults; change them in [Configuration](#configuration):
 
 | Level | Model |
 |---|---|
@@ -153,31 +222,12 @@ Each task gets a level, and each level maps to a model (change it with the setti
 | MID | sonnet |
 | HIGH | opus |
 
-By default (`launcher = auto`), xwf starts each subagent with the first option that works:
+With `launcher = auto` (the default), xwf starts each subagent with the first option that works:
 
-1. **omp's task tool**, when xwf is running inside omp. Subagents show in omp's Agent Hub (Alt+A). xwf writes three project agents, `xwf-low`, `xwf-mid` and `xwf-high`, to `.omp/agents/` in the repo you started omp in, each pinned to its level's model, and hides them from git through `.git/info/exclude`. omp runs a project agent on the model in its file, so this needs no omp config change. The files are regenerated from your xwf settings, so don't edit them.
+1. **omp's task tool**, when xwf is running inside omp. Subagents show in omp's Agent Hub (Alt+A) and run on their level's model through xwf's generated project agents (see [How the settings are used](#how-the-settings-are-used)). No omp config change is needed.
 2. **The omp command line**, from any harness where `omp` is installed. It runs `omp -p --model <tier> --cwd <worktree>`, with one session per task so findings can go back to the same subagent. These run headless: they don't appear in omp's Agent Hub (Alt+A) or any terminal pane; each one's output is a log file.
 3. **Claude Code's subagent tool**, when omp is not installed.
 4. **The default model**, noted in `PROGRESS.md`.
-
-### Settings
-
-xwf settings are git config keys. Run `/xwf-config` to see and change them; it asks whether to set them for this repo or globally. Or set them yourself with `git config` (add `--global` for every repo). The repo value wins.
-
-| Key | Values | Default | Effect |
-|---|---|---|---|
-| `xwf.launcher` | `auto`, `omp`, `headless` | `auto` | `omp`: always use omp's task tool, so subagents show in the Agent Hub (Alt+A). `headless`: always use the omp command line. Outside omp, `omp` acts like `auto`. |
-| `xwf.lowModel` | model name or `provider/model-id` | `haiku` | Model for LOW tasks |
-| `xwf.midModel` | same | `sonnet` | Model for MID tasks |
-| `xwf.highModel` | same | `opus` | Model for HIGH tasks |
-| `xwf.worktreeRoot` | directory | parent of the main checkout | Where feature worktrees go; a relative path resolves from the main checkout |
-
-```sh
-git config --global xwf.launcher omp
-git config --global xwf.midModel anthropic/claude-sonnet-5-5
-```
-
-Inside omp, give models as exact `provider/model-id` (`omp models anthropic` lists them); `/xwf-config` offers the list.
 
 xwf reviews each task as soon as its subagent finishes. It sorts every failure into one of two kinds:
 
