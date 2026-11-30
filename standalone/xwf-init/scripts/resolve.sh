@@ -29,6 +29,12 @@ high_model=$(git -C "$root" config --get xwf.highModel || true)
 low_model=${low_model:-haiku}
 mid_model=${mid_model:-sonnet}
 high_model=${high_model:-opus}
+# First-run setup marker: xwf.setupVersion must be an integer >= 1.
+setup_version=$(git -C "$root" config --get xwf.setupVersion || true)
+setup=no
+if [[ "$setup_version" =~ ^[0-9]+$ && ! "$setup_version" =~ ^0+$ ]]; then
+  setup=yes
+fi
 
 slug_re='^[a-z0-9][a-z0-9-]*$'
 
@@ -104,9 +110,9 @@ else
   dir=$root/.workflow
 fi
 
-printf 'root=%s\nmain_root=%s\ndefault_branch=%s\nbranch=%s\nlayout=%s\nmode=%s\nignore_source=%s\nfeatures=%s\nlauncher=%s\nlow_model=%s\nmid_model=%s\nhigh_model=%s\n' \
+printf 'root=%s\nmain_root=%s\ndefault_branch=%s\nbranch=%s\nlayout=%s\nmode=%s\nignore_source=%s\nfeatures=%s\nlauncher=%s\nlow_model=%s\nmid_model=%s\nhigh_model=%s\nsetup=%s\n' \
   "$root" "$main_root" "$default_branch" "$branch" "$layout" "$mode" "$ignore_source" "$features" \
-  "$launcher" "$low_model" "$mid_model" "$high_model"
+  "$launcher" "$low_model" "$mid_model" "$high_model" "$setup"
 
 if [[ -z "$slug" ]]; then
   printf 'dir=%s\n' "$dir"

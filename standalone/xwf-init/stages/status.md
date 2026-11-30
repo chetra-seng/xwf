@@ -6,13 +6,13 @@ Router for bare `xwf`.
 
 Dispatch on the first word of the arguments the user passed:
 
-- `init`, `feature`, `auto`, `plan`, `run`, `review`, `finish`, `config` -> read `stages/<word>.md` and follow it with the remaining arguments.
+- `init`, `feature`, `auto`, `plan`, `run`, `review`, `finish`, `config`, `setup` -> read `stages/<word>.md` and follow it with the remaining arguments.
 - Empty -> status (below).
 - Anything else -> treat all arguments as a feature request; read `stages/feature.md` and follow it.
 
 ## Status
 
-1. Run `bash scripts/resolve.sh`. On an `error=` line, stop and report it. `mode=unset` -> read `stages/init.md` first.
+1. Run `bash scripts/resolve.sh`. On an `error=` line, stop and report it. `setup=no` -> stop as CORE.md says. `mode=unset` -> read `stages/init.md` first.
 2. For each slug in `features`: run `bash scripts/resolve.sh <slug>` and detect its stage per CORE.md "Stage detection". Skip `closed`.
 3. No open features -> ask the user for a request; continue with `stages/feature.md`.
 4. Report one table:

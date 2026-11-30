@@ -10,7 +10,7 @@ The wrapper skill that sent you here defined three things. Use them throughout:
 
 ## 1. Resolve trackers
 
-`xwf config` is the exception: it needs no trackers, slug or stage. Skip sections 1-4 and follow only `stages/config.md`.
+`xwf setup` and `xwf config` are the exceptions: they need no trackers, slug or stage. Skip sections 1-4 and follow only `stages/setup.md` or `stages/config.md`.
 
 Per feature the tracker files are `REQUEST.md`, `SPEC.md`, `TASKS.md`, `PROGRESS.md`.
 
@@ -26,6 +26,7 @@ Run `bash <xwf home>/scripts/resolve.sh [slug]` from inside the target repo: the
 - `features`: comma-separated slugs: branches `xwf/<slug>` plus `.workflow/<slug>/` directories in `root`; empty if none.
 - `launcher`: subagent launcher preference from `git config xwf.launcher`: `auto` (default), `omp`, or `headless`. Use it in `reference/difficulty.md`.
 - `low_model`, `mid_model`, `high_model`: model per difficulty level from `git config xwf.lowModel` / `xwf.midModel` / `xwf.highModel`; defaults `haiku`, `sonnet`, `opus`.
+- `setup`: `yes` once `xwf setup` has run (`git config xwf.setupVersion` is set), else `no`.
 - `dir`: tracker directory. Without a slug: `<root>/.workflow` (or `root`). With a slug: inside the feature worktree when it exists; else `<root>/.workflow/<slug>` when that exists (a merged feature); else where `xwf feature` will create it.
 
 With a slug it also prints:
@@ -34,13 +35,15 @@ With a slug it also prints:
 - `worktree`: the worktree that has `feature_branch` checked out; if none, the path `xwf feature` will create (`<parent of main_root>/<repo>-xwf-<slug>`, or under `git config xwf.worktreeRoot`).
 - `worktree_exists`: `yes` or `no`.
 
-Act on `mode`:
+Act on `setup` first: `no` -> stop before anything else. Tell the user xwf is not set up yet and to run `xwf setup` (in the wrapper's command form): it asks for each setting one at a time and suggests the defaults. Do not continue.
+
+Then act on `mode`:
 
 - `unset` -> read `stages/init.md` and follow it first, then continue with the dispatched stage.
 - `untracked` -> NEVER stage or commit tracker files.
 - `tracked` -> commit tracker updates together with the task they belong to.
 
-Any `error=` line -> stop and report the error to the user. Do not continue. `error=invalid-launcher`: `xwf.launcher` must be `auto`, `omp` or `headless`; tell the user to fix it with `git config [--global] xwf.launcher <value>`.
+Any `error=` line -> stop and report the error to the user. Do not continue. `error=invalid-launcher`: `xwf.launcher` must be `auto`, `omp` or `headless`; tell the user to fix it with `xwf config launcher <value>` or `xwf setup`.
 
 Git ignore rules are the only source of truth for mode. Do not create a config file.
 

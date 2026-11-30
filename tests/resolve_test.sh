@@ -70,19 +70,31 @@ check "invalid slug" "$out" 2 "$code" "error=invalid-slug"
 
 new_repo; run "$repo"
 check "unset" "$out" 0 "$code" "root=$repo" "main_root=$repo" "default_branch=" "branch=main" "layout=workflow" "dir=$repo/.workflow" "mode=unset" "ignore_source=" "features="
-expected_order=$'root\nmain_root\ndefault_branch\nbranch\nlayout\nmode\nignore_source\nfeatures\nlauncher\nlow_model\nmid_model\nhigh_model\ndir'
+expected_order=$'root\nmain_root\ndefault_branch\nbranch\nlayout\nmode\nignore_source\nfeatures\nlauncher\nlow_model\nmid_model\nhigh_model\nsetup\ndir'
 [[ "$(cut -d= -f1 <<<"$out")" == "$expected_order" ]] && echo "PASS key order exact" || { echo "FAIL key order exact"; failures=$((failures + 1)); }
-check "settings defaults" "$out" 0 "$code" "launcher=auto" "low_model=haiku" "mid_model=sonnet" "high_model=opus"
+check "settings defaults" "$out" 0 "$code" "launcher=auto" "low_model=haiku" "mid_model=sonnet" "high_model=opus" "setup=no"
 
 new_repo; git config --global xwf.launcher headless; git config --global xwf.midModel global/mid
 git -C "$repo" config xwf.launcher omp; git -C "$repo" config xwf.highModel anthropic/claude-opus-5-5; run "$repo"
 check "settings: repo overrides global" "$out" 0 "$code" "launcher=omp" "low_model=haiku" "mid_model=global/mid" "high_model=anthropic/claude-opus-5-5"
 
+new_repo; git config --global xwf.setupVersion 1; run "$repo"
+check "setup: global version 1" "$out" 0 "$code" "setup=yes"
+
+new_repo; git config --global xwf.setupVersion 1; git -C "$repo" config xwf.setupVersion 0; run "$repo"
+check "setup: repo 0 overrides global 1" "$out" 0 "$code" "setup=no"
+
+new_repo; git -C "$repo" config xwf.setupVersion abc; run "$repo"
+check "setup: non-numeric" "$out" 0 "$code" "setup=no"
+
+new_repo; git -C "$repo" config xwf.setupVersion 2; run "$repo"
+check "setup: repo version 2" "$out" 0 "$code" "setup=yes"
+
 new_repo; git -C "$repo" config xwf.launcher tmux; run "$repo"
 check "invalid launcher" "$out" 2 "$code" "error=invalid-launcher"
 
 new_repo; commit_init; run "$repo" my-feature
-expected_order=$'root\nmain_root\ndefault_branch\nbranch\nlayout\nmode\nignore_source\nfeatures\nlauncher\nlow_model\nmid_model\nhigh_model\ndir\nfeature_branch\nfeature_branch_exists\nworktree\nworktree_exists'
+expected_order=$'root\nmain_root\ndefault_branch\nbranch\nlayout\nmode\nignore_source\nfeatures\nlauncher\nlow_model\nmid_model\nhigh_model\nsetup\ndir\nfeature_branch\nfeature_branch_exists\nworktree\nworktree_exists'
 [[ "$(cut -d= -f1 <<<"$out")" == "$expected_order" ]] && echo "PASS key order exact with slug" || { echo "FAIL key order exact with slug"; failures=$((failures + 1)); }
 check "default branch from local main" "$out" 0 "$code" "default_branch=main"
 

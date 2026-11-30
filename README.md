@@ -29,7 +29,7 @@ Pick one path. Which one suits you:
 
 The shell equivalents are `claude plugin marketplace add chetra-seng/xwf` and `claude plugin install xwf@xwf`.
 
-- **Commands you see:** `/xwf:xwf`, `/xwf:init`, `/xwf:feature`, `/xwf:plan`, `/xwf:run`, `/xwf:review`, `/xwf:finish`, `/xwf:auto`, `/xwf:config`. Plugin commands are always namespaced. Bare `/xwf` also works, because no built-in uses that name. Bare `/run`, `/plan`, `/init`, `/review`, and `/config` don't reach xwf, because Claude Code's own commands already use those names.
+- **Commands you see:** `/xwf:xwf`, `/xwf:setup`, `/xwf:init`, `/xwf:feature`, `/xwf:plan`, `/xwf:run`, `/xwf:review`, `/xwf:finish`, `/xwf:auto`, `/xwf:config`. Plugin commands are always namespaced. Bare `/xwf` also works, because no built-in uses that name. Bare `/run`, `/plan`, `/init`, `/review`, and `/config` don't reach xwf, because Claude Code's own commands already use those names.
 - **Update:** `/plugin marketplace update xwf`, or `claude plugin update xwf@xwf`. You can also turn on auto-update for the marketplace in `/plugin` → Marketplaces.
 - **Uninstall:** `/plugin uninstall xwf@xwf`, or `claude plugin uninstall xwf@xwf`. Then `/plugin marketplace remove xwf` if you want the marketplace gone too.
 
@@ -45,9 +45,9 @@ npx skills add chetra-seng/xwf --list                            # list without 
 
 Drop `-g` to install into the current project instead. Use `-a codex`, `-a cursor`, and so on for other agents.
 
-- **Commands you see:** `/xwf`, `/xwf-init`, `/xwf-feature`, `/xwf-plan`, `/xwf-run`, `/xwf-review`, `/xwf-finish`, `/xwf-auto`, `/xwf-config`. In other harnesses, use that harness's way of invoking a skill by name.
+- **Commands you see:** `/xwf`, `/xwf-setup`, `/xwf-init`, `/xwf-feature`, `/xwf-plan`, `/xwf-run`, `/xwf-review`, `/xwf-finish`, `/xwf-auto`, `/xwf-config`. In other harnesses, use that harness's way of invoking a skill by name.
 - **Update:** `npx skills update` (add `-g` for user-wide installs).
-- **Uninstall:** `npx skills remove xwf xwf-init xwf-feature xwf-plan xwf-run xwf-review xwf-finish xwf-auto xwf-config` (add `-g` for user-wide installs).
+- **Uninstall:** `npx skills remove xwf xwf-setup xwf-init xwf-feature xwf-plan xwf-run xwf-review xwf-finish xwf-auto xwf-config` (add `-g` for user-wide installs).
 
 Each skill is self-contained: it carries its own copy of the shared stage files, so installing a single skill still works.
 
@@ -80,6 +80,7 @@ Names below use the skill-install form. With the plugin, use `/xwf:<command>` in
 |---|---|
 | `/xwf` | Shows the stage of each open feature (and its worktree) and offers the next step |
 | `/xwf <request>` | Same as `/xwf-feature <request>` |
+| `/xwf-setup [--global \| --repo]` | First-run setup: asks for each setting one at a time with a suggested default. Other commands refuse to run until it's done |
 | `/xwf-init` | Decides where tracker files live and whether git tracks them |
 | `/xwf-feature <request>` | Creates branch `xwf/<slug>` and its worktree, interviews you, writes `SPEC.md`, and waits for your approval |
 | `/xwf-plan [slug]` | Splits the approved spec into tasks (`TASKS.md`, `PROGRESS.md`) and warns about file overlap with other open features |
@@ -95,9 +96,26 @@ Names below use the skill-install form. With the plugin, use `/xwf:<command>` in
 
 ## Configuration
 
-xwf works without any setup. Change its settings only when you want a different launcher, other models per level, or worktrees in another place. Settings are git config keys under `xwf.*`. There is no config file, and nothing is committed to your repo.
+Settings are git config keys under `xwf.*`. There is no config file, and nothing is committed to your repo.
 
-### Change settings with `/xwf-config`
+### First run: `/xwf-setup`
+
+Run `/xwf-setup` once after installing (`/xwf:setup` with the plugin, `/skill:xwf-setup` in omp). Until you do, every other xwf command except `/xwf-config` stops and asks you to run it.
+
+1. It asks where to save: **global** (every repo, suggested) or **this repo**. Pass `--global` or `--repo` to skip the question.
+2. It asks one question per setting, with a suggested answer you can accept as is: the current value, or the default below on a first run.
+   1. Launcher: `auto`.
+   2. LOW model: `haiku`.
+   3. MID model: `sonnet`.
+   4. HIGH model: `opus`.
+   5. Worktree location: next to the main checkout.
+
+   When omp is installed, the model questions suggest the newest matching exact id (for example `anthropic/claude-sonnet-…`) and list the other models omp offers.
+3. It shows a summary and asks before saving. Then it saves each value with `git config`, plus `xwf.setupVersion = 1` to mark setup as done.
+
+Run it again any time to go through every setting; your current values are suggested.
+
+### Change one setting with `/xwf-config`
 
 The command is `/xwf-config` with skill installs, `/xwf:config` with the Claude Code plugin, and `/skill:xwf-config` in omp.
 
