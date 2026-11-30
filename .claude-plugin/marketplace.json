@@ -1,0 +1,15 @@
+{
+  "name": "xwf",
+  "owner": {
+    "name": "Chetra Seng",
+    "url": "https://github.com/chetra-seng"
+  },
+  "description": "Spec-first feature workflow plugin for Claude Code (xwf).",
+  "plugins": [
+    {
+      "name": "xwf",
+      "source": "./",
+      "description": "Spec-first feature workflow: interview, SPEC.md approval, TASKS.md, tiered subagent execution with per-task review, worktree per feature, finish."
+    }
+  ]
+}

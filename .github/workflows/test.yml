@@ -1,0 +1,15 @@
+name: test
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: resolve.sh
+        run: bash tests/resolve_test.sh
+      - name: build
+        run: bash tests/build_test.sh
