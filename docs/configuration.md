@@ -1,55 +1,54 @@
 # Configuration
 
-xwf stores its settings as git config keys under `xwf.*`. There's no config file, and nothing gets committed to your repo.
+xwf keeps its settings in three JSON files, one per scope, like Claude Code's own settings:
+
+| Scope | File | Who it affects | Git | Good for |
+|---|---|---|---|---|
+| User | `~/.xwf/settings.json` | you, in every repo | outside any repo | your usual models and launcher |
+| Project | `<repo>/.xwf/settings.json` | everyone working in the repo | committed | team rules, like which branch features go to |
+| Local | `<repo>/.xwf/settings.local.json` | you, in this repo only | hidden from git | trying something out, or personal overrides |
+
+When a setting is in more than one file, **local beats project, and project beats user**. Anything not set anywhere uses the default.
+
+Worktrees read the repo files from your main checkout, so every feature sees the same settings. xwf reads the files with [`jq`](https://jqlang.org), so it needs to be installed.
 
 ## First run
 
 Run `/xwf-setup` once after installing (`/xwf:setup` with the Claude Code plugin, `/skill:xwf-setup` in omp). Every other command except `/xwf-config` will refuse to run until you do.
 
-Setup asks you:
+Setup asks one question per setting, each with a suggested answer, shows a summary, and saves to your **user** file. When omp is installed, the model questions suggest the newest matching model id and list the other models omp offers.
 
-1. Where to save: **global** (all your repos, suggested) or **this repo**. Pass `--global` or `--repo` to skip this question.
-2. One question per setting, each with a suggested answer. On a first run that's the default, and after that it's your current value.
-3. Whether the summary looks right before it saves anything.
-
-When omp is installed, the model questions suggest the newest matching model id and list the other models omp offers.
+Everyone runs setup once for themselves, even in a repo that has project settings. Your launcher and models depend on your machine. After that, the repo's project and local settings apply on top.
 
 You can run `/xwf-setup` again at any time to go through all the settings.
 
 ## Changing a setting
 
-Run `/xwf-config` with no arguments and it walks you through it: it shows your current values and where each one comes from, asks whether to save globally or for this repo, then asks what to change.
+Run `/xwf-config` with no arguments and it walks you through it: it shows each setting, its value, and which file it comes from, asks which scope to save to, then asks what to change.
 
 Or pass the change directly:
 
 ```text
-/xwf-config launcher omp --global                      use omp's task tool everywhere
-/xwf-config midModel anthropic/claude-sonnet-5-5       MID model for this repo
-/xwf-config highModel anthropic/claude-opus-5-5 --global
-/xwf-config launcher --unset --global                  back to the default
+/xwf-config launcher omp --user                         use omp's task tool everywhere
+/xwf-config baseBranch develop --project                team rule: features go to develop
+/xwf-config midModel anthropic/claude-sonnet-5-5 --local   just you, just this repo
+/xwf-config launcher --unset --user                     back to the default
 ```
 
-Key names aren't fussy: `launcher`, `xwf.midModel`, and `midmodel` all work. Changes take effect on the next xwf command, so you don't need to restart anything.
-
-Plain git works too:
-
-```sh
-git config --get-regexp '^xwf\.'                     # see what's set
-git config --global xwf.launcher omp                 # set for all repos
-git config xwf.midModel anthropic/claude-sonnet-5-5  # set for this repo
-git config --global --unset xwf.launcher             # back to the default
-```
+Without a scope flag, xwf asks. When you save to the project file, xwf offers to commit it. Key names aren't fussy: `launcher`, `xwf.midModel`, and `midmodel` all work. Changes take effect on the next xwf command, so you don't need to restart anything.
 
 ## Settings
 
-| Key | Default | What it does |
-|---|---|---|
-| `xwf.lowModel` | `haiku` | Model for LOW (easy) tasks |
-| `xwf.midModel` | `sonnet` | Model for MID tasks |
-| `xwf.highModel` | `opus` | Model for HIGH (hard) tasks |
-| `xwf.launcher` | `auto` | How subagents start (see below) |
-| `xwf.worktreeRoot` | parent of your main checkout | Where `/xwf-feature` creates worktrees. Relative paths resolve from the main checkout |
-| `xwf.baseBranch` | the branch you're on | Which branch features start from and merge back into (see below) |
+| Key | Default | Scopes | What it does |
+|---|---|---|---|
+| `lowModel` | `haiku` | all | Model for LOW (easy) tasks |
+| `midModel` | `sonnet` | all | Model for MID tasks |
+| `highModel` | `opus` | all | Model for HIGH (hard) tasks |
+| `launcher` | `auto` | all | How subagents start (see below) |
+| `baseBranch` | the branch you're on | all | Which branch features start from and merge back into (see below) |
+| `worktreeRoot` | parent of your main checkout | user, local | Where `/xwf-feature` creates worktrees. Relative paths resolve from the main checkout |
+
+`worktreeRoot` is a folder on your own machine, so it can't go in the project file. If it's there anyway, xwf ignores it and tells you.
 
 Models can be short names like `sonnet` or full ids like `anthropic/claude-sonnet-5-5`. **Inside omp, use full ids** (`omp models anthropic` lists them).
 
@@ -81,19 +80,19 @@ xwf/develop/csv-export
 xwf/release/2.0/hotfix-login
 ```
 
-To always start from (and merge into) one branch, set it for the repo:
+To always start from (and merge into) one branch, set it for the repo. Use `--project` to make it a team rule, or `--local` for just you:
 
 ```text
-/xwf-config baseBranch main
+/xwf-config baseBranch main --project
 ```
 
-If you set it globally, every repo needs a branch with that name. Slugs must be unique across bases, so you can't have `dark-mode` on `main` and on `develop` at the same time.
+If you set it in your user file, every repo needs a branch with that name. Slugs must be unique across bases, so you can't have `dark-mode` on `main` and on `develop` at the same time.
 
 Branches from older versions of xwf are named `xwf/<slug>`. xwf stops when it finds one and shows the rename, for example `git branch -m xwf/dark-mode xwf/main/dark-mode`. Its worktree moves along with it.
 
 ### Worktrees
 
-Each feature's worktree is created at `<xwf.worktreeRoot>/<repo>-xwf-<slug>`:
+Each feature's worktree is created at `<worktreeRoot>/<repo>-xwf-<slug>`:
 
 ```
 ~/code/myapp                  main checkout
@@ -101,13 +100,13 @@ Each feature's worktree is created at `<xwf.worktreeRoot>/<repo>-xwf-<slug>`:
 ~/code/myapp-xwf-csv-export   worktree on xwf/develop/csv-export
 ```
 
-Changing `xwf.worktreeRoot` only affects new features. Existing worktrees stay where they are.
+Changing `worktreeRoot` only affects new features. Existing worktrees stay where they are.
 
-## Where settings live
+## Upgrading from git config
 
-| Scope | File | Applies to |
-|---|---|---|
-| global | `~/.gitconfig` | all your repos |
-| this repo | `<repo>/.git/config` | this repo and its worktrees. Wins over global |
+Older versions of xwf kept settings in git config (`xwf.*` keys in `~/.gitconfig` or `.git/config`). Those are no longer read. Run `/xwf-setup` again, then remove the old keys if you like:
 
-Neither file is committed, so your settings stay yours.
+```sh
+git config --global --remove-section xwf
+git config --remove-section xwf
+```

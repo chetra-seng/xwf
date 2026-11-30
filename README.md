@@ -60,11 +60,13 @@ For Claude Code, use `~/.claude/skills` instead. In omp the commands are `/skill
 
 ## Configuration
 
-Settings are plain git config, either global or per repo, and nothing gets committed. `/xwf-setup` covers them on first run. After that, use `/xwf-config`:
+Settings live in three files, like Claude Code's: **user** (`~/.xwf/settings.json`, just you), **project** (`.xwf/settings.json`, committed for the team), and **local** (`.xwf/settings.local.json`, just you in this repo). Local beats project, project beats user. xwf needs [`jq`](https://jqlang.org) to read them.
+
+`/xwf-setup` fills in your user file on first run. After that, use `/xwf-config`:
 
 ```text
-/xwf-config                                  walk through every setting
-/xwf-config midModel sonnet --global         change one directly
+/xwf-config                                       walk through every setting
+/xwf-config baseBranch develop --project          set one directly
 ```
 
 For every setting and what it does, see [docs/configuration.md](docs/configuration.md).

@@ -4,8 +4,8 @@ Shared worktree conventions. Stages link to these sections instead of repeating 
 
 ## Layout & naming
 
-- Feature: branch `xwf/<base>/<slug>`, created by `xwf feature` from its base branch (`xwf.baseBranch`, else the branch the user is on); worktree at `worktree` from `bash scripts/resolve.sh <slug>`. The base is part of the branch name so `xwf finish` knows where to merge; slugs stay unique across bases.
-- Default worktree path: sibling of the main checkout, `<parent of main_root>/<basename main_root>-xwf-<slug>`. Override the parent with `git config [--global] xwf.worktreeRoot <dir>` (relative paths are relative to the main checkout).
+- Feature: branch `xwf/<base>/<slug>`, created by `xwf feature` from its base branch (the `baseBranch` setting, else the branch the user is on); worktree at `worktree` from `bash scripts/resolve.sh <slug>`. The base is part of the branch name so `xwf finish` knows where to merge; slugs stay unique across bases.
+- Default worktree path: sibling of the main checkout, `<parent of main_root>/<basename main_root>-xwf-<slug>`. Override the parent with the `worktreeRoot` setting, user or local scope only (`xwf config`; relative paths are relative to the main checkout).
 - Task worktrees (only `xwf run --parallel`): branch `xwf-task/<slug>/<ID>` from the current tip of `feature_branch`, path `<worktree>-<ID>`. xwf owns these branches: delete them with `git branch -D` after integration or reset. Never `--force`/`-D` anything else without asking.
 - Once the slug is chosen, every git command, script, subagent and Verify for that slug runs inside `worktree` (task worktree for parallel tasks).
 - Claude Code: the worktree is outside the session's working directory. Tell the user to run `/add-dir <worktree>` (or start Claude Code inside the worktree) so edits there don't prompt.

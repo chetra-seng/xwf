@@ -1,36 +1,50 @@
 # xwf config
 
-Usage: `xwf config [<key> <value> | <key> --unset] [--global]`. Goal: show and change xwf settings. Settings are git config keys; nothing else stores them.
+Usage: `xwf config [<key> <value> | <key> --unset] [--user | --project | --local]`. Goal: show and change xwf settings.
 
-| Key | Values | Default | Effect |
+Settings live in three JSON files (CORE.md). Read and write them only with `bash scripts/settings.sh`; never edit them by hand.
+
+| Scope | File | Who it affects | Git |
 |---|---|---|---|
-| `xwf.launcher` | `auto`, `omp`, `headless` | `auto` | Subagent launcher (`reference/difficulty.md`). `omp`: omp task tool only, subagents show in omp's Agent Hub (Alt+A). `headless`: `omp -p` processes only. `auto`: first launcher that works. |
-| `xwf.lowModel` | model name or `provider/model-id` | `haiku` | Model for LOW tasks |
-| `xwf.midModel` | same | `sonnet` | Model for MID tasks |
-| `xwf.highModel` | same | `opus` | Model for HIGH tasks |
-| `xwf.worktreeRoot` | directory | parent of the main checkout | Where feature worktrees are created; relative paths resolve from the main checkout |
-| `xwf.baseBranch` | branch name | unset: the branch you are on | Branch new features start from and `xwf finish` merges back into. Existing features keep the base in their branch name (`xwf/<base>/<slug>`) |
+| `user` | `~/.xwf/settings.json` | you, every repo | outside any repo |
+| `project` | `<main_root>/.xwf/settings.json` | everyone in this repo | committed |
+| `local` | `<main_root>/.xwf/settings.local.json` | you, this repo | hidden via `.git/info/exclude` |
 
-Users may type a key without the `xwf.` prefix and in any case (`launcher`, `midmodel`, `basebranch`); map it to the key above. Any other key -> refuse and list the keys.
+Precedence: `local` > `project` > `user` > default.
+
+| Key | Values | Default | Scopes | Effect |
+|---|---|---|---|---|
+| `launcher` | `auto`, `omp`, `headless` | `auto` | all | Subagent launcher (`reference/difficulty.md`). `omp`: omp task tool only, subagents show in omp's Agent Hub (Alt+A). `headless`: `omp -p` processes only. `auto`: first launcher that works. |
+| `lowModel` | model name or `provider/model-id` | `haiku` | all | Model for LOW tasks |
+| `midModel` | same | `sonnet` | all | Model for MID tasks |
+| `highModel` | same | `opus` | all | Model for HIGH tasks |
+| `baseBranch` | branch name | unset: the branch you are on | all | Branch new features start from and `xwf finish` merges back into. Existing features keep the base in their branch name (`xwf/<base>/<slug>`) |
+| `worktreeRoot` | directory | parent of the main checkout | `user`, `local` | Where feature worktrees are created; relative paths resolve from the main checkout. A path on each person's machine, so never in `project` |
+
+Users may type a key in any case, with or without an `xwf.` prefix (`launcher`, `midmodel`, `xwf.baseBranch`); `settings.sh` maps it. Any other key -> refuse and list the keys.
 
 ## Steps
 
 1. Scope:
-   - `--global` -> global (`git config --global`, every repo).
-   - Else inside a git repo (`git rev-parse --show-toplevel` succeeds) -> ask: this repo (`git config`, shared by all its worktrees; wins over global) or global. Default: global.
-   - Else -> global.
-2. Show the current values: for each key, `git config --show-scope --get <key>` (inside a repo; outside, `git config --global --get <key>`). Report one table: key, value (or `default: <default>`), scope (`global`, `local`, ...).
+   - `--user`, `--project` or `--local` -> that scope.
+   - Else inside a git repo (`git rev-parse --show-toplevel` succeeds) -> ask, with the table above: user (default), project, or local. `worktreeRoot` -> offer only user and local.
+   - Else -> user.
+2. Show the current values: `bash scripts/settings.sh show` prints `<key> TAB <scope> TAB <value>` per key, with scope `local`, `project`, `user` or `default`. Report one table: key, value, where it comes from. Skip the `setupVersion` and `ignored` lines.
 3. Pick changes:
    - `<key> <value>` given -> that change.
    - `<key> --unset` given -> remove it in the chosen scope.
    - No arguments -> ask which keys to change and their new values, offering the values in the table above (current value marked). Nothing to change -> stop.
    - Models: offer a pick list, not only the defaults. `omp` installed -> the chat models from `omp models` (exact `provider/model-id`), grouped by provider, current value marked. Otherwise -> `haiku`, `sonnet`, `opus`, or any model id the user types. Ask per level (LOW, MID, HIGH); a level left alone keeps its value.
-4. Validate before writing:
-   - `xwf.launcher`: exactly `auto`, `omp` or `headless`.
-   - Models: one non-empty token without spaces. Inside omp, xwf needs an exact `provider/model-id` for its project agents (`reference/difficulty.md`); suggest the exact id for a short name; keep what the user chooses.
-   - `xwf.worktreeRoot`: warn if the directory does not exist; it is resolved per repo, so a relative path suits repo scope better than global.
-   - `xwf.baseBranch`: `git check-ref-format --branch <value>` must succeed, and the name must not start with `xwf/` or `xwf-task/`. Inside a repo, warn if no local branch has that name. Global scope: warn that every repo needs a branch with that name; repo scope usually fits better.
-5. Write: `git config [--global] <key> <value>`, or `git config [--global] --unset <key>`. Change only `xwf.*` keys. A repo-scope value hides a global one: when writing global and the repo also sets the key, say so and offer to unset the repo value.
-6. Inside a git repo, run `bash scripts/resolve.sh` and report the effective `launcher`, `low_model`, `mid_model`, `high_model`, and `base_branch` (empty: the branch you are on). On `error=invalid-launcher`, go back to step 3 for `xwf.launcher`.
+4. Check before writing (`settings.sh` refuses invalid values itself):
+   - Models: inside omp, xwf needs an exact `provider/model-id` for its project agents (`reference/difficulty.md`); suggest the exact id for a short name; keep what the user chooses.
+   - `worktreeRoot`: warn if the directory does not exist.
+   - `baseBranch`: inside a repo, warn if no local branch has that name. User scope: warn that every repo needs a branch with that name; project or local usually fits better.
+5. Write: `bash scripts/settings.sh set <scope> <key> <value>`, or `bash scripts/settings.sh unset <scope> <key>`. An `error=` line -> report it and go back to step 3:
+   - `error=invalid-key`, `error=invalid-launcher`, `error=invalid-model`, `error=invalid-base-branch`, `error=invalid-value`: the value or key is not allowed; show the table.
+   - `error=key-not-allowed-in-scope`: `worktreeRoot` in project scope; offer user or local.
+   - `error=not-a-git-repo`: project and local need a repo; offer user.
+6. Higher scopes hide lower ones. When the key is also set in a higher-precedence scope (from step 2), say so and offer to unset it there.
+7. Project scope: the file is meant to be committed. Tell the user its path (`bash scripts/settings.sh path project`) and offer to commit it alone (`chore: xwf project settings`, or the repo's convention). Never commit without a yes.
+8. Inside a git repo, run `bash scripts/resolve.sh` and report the effective `launcher`, `low_model`, `mid_model`, `high_model`, and `base_branch` (empty: the branch you are on).
 
 Settings take effect at the next xwf command; nothing needs a restart.

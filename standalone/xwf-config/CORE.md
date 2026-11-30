@@ -19,25 +19,30 @@ Run `bash <xwf home>/scripts/resolve.sh [slug]` from inside the target repo: the
 - `root`: toplevel of the checkout it ran in.
 - `main_root`: toplevel of the main checkout.
 - `default_branch`: the repo's default branch (`origin/HEAD`, else `init.defaultBranch`, `main`, `master`, `trunk`); empty if unknown. Suggested when a new feature has no usable base.
-- `base_branch`: `git config xwf.baseBranch`, the branch new features start from and merge back into; empty means the branch the user is on (`stages/feature.md`).
+- `base_branch`: the `baseBranch` setting, the branch new features start from and merge back into; empty means the branch the user is on (`stages/feature.md`).
 - `branch`: current branch; empty when detached.
 - `layout`: `workflow` (trackers in `.workflow/<slug>/` inside the feature worktree) or `root` (trackers at the feature worktree root; chosen when ignore rules ignore a root-level `REQUEST.md`).
 - `mode`: `unset`, `untracked`, or `tracked`.
 - `ignore_source`: `<file>:<line>:<pattern>` of the ignore rule that makes trackers untracked; empty otherwise.
 - `features`: comma-separated slugs: branches `xwf/<base>/<slug>` plus `.workflow/<slug>/` directories in `root`; empty if none. Slugs are unique across bases.
 - `legacy_branches`: comma-separated old-style branches `xwf/<slug>` (no base in the name); empty if none.
-- `launcher`: subagent launcher preference from `git config xwf.launcher`: `auto` (default), `omp`, or `headless`. Use it in `reference/difficulty.md`.
-- `low_model`, `mid_model`, `high_model`: model per difficulty level from `git config xwf.lowModel` / `xwf.midModel` / `xwf.highModel`; defaults `haiku`, `sonnet`, `opus`.
-- `setup`: `yes` once `xwf setup` has run (`git config xwf.setupVersion` is set), else `no`.
+- `launcher`: subagent launcher preference from the `launcher` setting: `auto` (default), `omp`, or `headless`. Use it in `reference/difficulty.md`.
+- `low_model`, `mid_model`, `high_model`: model per difficulty level from the `lowModel` / `midModel` / `highModel` settings; defaults `haiku`, `sonnet`, `opus`.
+- `setup`: `yes` once `xwf setup` has run (`setupVersion` is set in the user settings file), else `no`.
+- `project_ignored`: `worktreeRoot` when the committed project settings file sets it (ignored there); empty otherwise.
 - `dir`: tracker directory. Without a slug: `<root>/.workflow` (or `root`). With a slug: inside the feature worktree when it exists; else `<root>/.workflow/<slug>` when that exists (a merged feature); else where `xwf feature` will create it.
 
 With a slug it also prints:
 
 - `feature_branch`: `xwf/<base>/<slug>` when that branch exists, else empty; `feature_base`: its `<base>`, else empty; `feature_branch_exists`: `yes` or `no`.
-- `worktree`: the worktree that has `feature_branch` checked out; if none, the path `xwf feature` will create (`<parent of main_root>/<repo>-xwf-<slug>`, or under `git config xwf.worktreeRoot`).
+- `worktree`: the worktree that has `feature_branch` checked out; if none, the path `xwf feature` will create (`<parent of main_root>/<repo>-xwf-<slug>`, or under the `worktreeRoot` setting).
 - `worktree_exists`: `yes` or `no`.
 
+Settings live in three JSON files, highest precedence first: local `<main_root>/.xwf/settings.local.json` (you, this repo; hidden from git), project `<main_root>/.xwf/settings.json` (committed, the whole team), user `~/.xwf/settings.json` (you, every repo). Read and write them only through `bash <xwf home>/scripts/settings.sh` (`stages/config.md`); never edit them by hand.
+
 Act on `setup` first: `no` -> stop before anything else. Tell the user xwf is not set up yet and to run `xwf setup` (in the wrapper's command form): it asks for each setting one at a time and suggests the defaults. Do not continue.
+
+`project_ignored` non-empty -> tell the user once that `worktreeRoot` in `.xwf/settings.json` is ignored because it is a path on each person's machine; offer to move it with `xwf config worktreeRoot <dir> --local` (or `--user`) and remove it from the project file. Then continue.
 
 Then act on `legacy_branches`: non-empty -> stop. These branches come from an older xwf that did not record the base branch. Show one rename per branch, with `<default_branch>` as the base unless the user knows it started elsewhere: `git branch -m xwf/<slug> xwf/<base>/<slug>` (git moves its worktree along). Do not continue until they are renamed.
 
@@ -47,9 +52,14 @@ Then act on `mode`:
 - `untracked` -> NEVER stage or commit tracker files.
 - `tracked` -> commit tracker updates together with the task they belong to.
 
-Any `error=` line -> stop and report the error to the user. Do not continue. `error=invalid-launcher`: `xwf.launcher` must be `auto`, `omp` or `headless`; tell the user to fix it with `xwf config launcher <value>` or `xwf setup`. `error=ambiguous-slug`: two branches `xwf/<base>/<slug>` share the slug; list them (`git branch --list 'xwf/*/<slug>'`) and ask the user to rename or delete one.
+Any `error=` line -> stop and report the error to the user. Do not continue.
 
-Git ignore rules are the only source of truth for mode. Do not create a config file.
+- `error=jq-missing`: xwf reads its settings with `jq`; tell the user to install it (e.g. `brew install jq`, `apt install jq`).
+- `error=invalid-settings` (with `settings_file=<path>`): that file is not a JSON object; show the path and ask the user to fix or delete it.
+- `error=invalid-launcher`: `launcher` must be `auto`, `omp` or `headless`; tell the user to fix it with `xwf config launcher <value>` or `xwf setup`.
+- `error=ambiguous-slug`: two branches `xwf/<base>/<slug>` share the slug; list them (`git branch --list 'xwf/*/<slug>'`) and ask the user to rename or delete one.
+
+Git ignore rules are the only source of truth for mode. Do not record mode in the settings files.
 
 ## 2. Work inside the feature worktree
 

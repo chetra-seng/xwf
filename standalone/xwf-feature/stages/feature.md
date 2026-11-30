@@ -16,7 +16,7 @@ Goal: create the feature branch and worktree, and turn a request into an approve
    - `worktree_exists=yes`, the `worktree` path exists, or `dir` exists -> refuse; name `feature_branch` if set (slugs are unique across bases); offer to resume it (`xwf`) or choose another slug.
 6. Pick the base branch and create the branch and worktree:
    1. Base: `base_branch` if set, else `branch` (the branch the user is on).
-      - `base_branch` set but no local branch has that name (`git show-ref --verify refs/heads/<base_branch>` fails) -> stop: `xwf.baseBranch` is `<base_branch>` and this repo has no such branch; fix with `xwf config baseBranch <branch>` or `xwf config baseBranch --unset`.
+      - `base_branch` set but no local branch has that name (`git show-ref --verify refs/heads/<base_branch>` fails) -> stop: the `baseBranch` setting is `<base_branch>` and this repo has no such branch (`bash scripts/settings.sh show` names the file it comes from); fix with `xwf config baseBranch <branch>` or `xwf config baseBranch --unset`.
       - Base empty (detached HEAD) or starting with `xwf/` or `xwf-task/` (inside another feature) -> ask which branch to start from; suggest `default_branch`.
       - Tell the user once: the feature starts from `<base>` and `xwf finish` merges it back into `<base>`.
    2. Refresh the base branch (`reference/worktrees.md`, "Refresh the base branch").

@@ -1,7 +1,7 @@
 ---
 name: config
-description: "xwf: show and change xwf settings (subagent launcher, model per level, worktree location, base branch) for this repo or globally. Manual only; use only when the user invokes it."
-argument-hint: "[<key> <value> | <key> --unset] [--global]"
+description: "xwf: show and change xwf settings (subagent launcher, model per level, worktree location, base branch) in user, project or local scope. Manual only; use only when the user invokes it."
+argument-hint: "[<key> <value> | <key> --unset] [--user | --project | --local]"
 disable-model-invocation: true
 metadata:
   internal: true

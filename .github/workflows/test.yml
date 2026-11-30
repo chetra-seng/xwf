@@ -11,6 +11,8 @@ jobs:
       - uses: actions/checkout@v4
       - name: resolve.sh
         run: bash tests/resolve_test.sh
+      - name: settings.sh
+        run: bash tests/settings_test.sh
       - name: omp-agents.sh
         run: bash tests/omp_agents_test.sh
       - name: install Claude Code CLI (for claude plugin validate)

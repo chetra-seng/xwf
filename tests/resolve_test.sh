@@ -22,6 +22,8 @@ new_repo() {
   : > "$gcfg"
   export GIT_CONFIG_GLOBAL="$gcfg"
   export XDG_CONFIG_HOME="$base/xdg"
+  export HOME="$base/home"
+  mkdir -p "$HOME"
   : > "$base/excludes"
   git config --file "$gcfg" core.excludesFile "$base/excludes"
   repo="$base/repo"
@@ -36,6 +38,18 @@ global_excludes() {
 }
 
 commit_init() { git -C "$repo" commit -q --allow-empty -m init; }
+
+# put <user|project|local> <json>: writes that settings file.
+put() {
+  local f
+  case "$1" in
+    user) f="$HOME/.xwf/settings.json" ;;
+    project) f="$repo/.xwf/settings.json" ;;
+    local) f="$repo/.xwf/settings.local.json" ;;
+  esac
+  mkdir -p "$(dirname "$f")"
+  printf '%s\n' "$2" > "$f"
+}
 
 # check <name> <actual output> <expected exit> <actual exit> <expected lines...>
 check() {
@@ -60,6 +74,7 @@ run() { local rc=0; out=$(cd "$1" && "$resolve" "${@:2}") || rc=$?; code=$rc; }
 base=$(mktemp -d); tmpdirs+=("$base")
 export GIT_CONFIG_GLOBAL="$base/gitconfig"; : > "$GIT_CONFIG_GLOBAL"
 export XDG_CONFIG_HOME="$base/xdg"
+export HOME="$base/home"
 export GIT_CEILING_DIRECTORIES="$base"
 run "$base"
 check "not a repo" "$out" 2 "$code" "error=not-a-git-repo"
@@ -69,35 +84,44 @@ new_repo; run "$repo" "Bad_Slug"
 check "invalid slug" "$out" 2 "$code" "error=invalid-slug"
 
 new_repo; run "$repo"
-check "unset" "$out" 0 "$code" "root=$repo" "main_root=$repo" "default_branch=" "base_branch=" "branch=main" "layout=workflow" "dir=$repo/.workflow" "mode=unset" "ignore_source=" "features=" "legacy_branches="
-expected_order=$'root\nmain_root\ndefault_branch\nbase_branch\nbranch\nlayout\nmode\nignore_source\nfeatures\nlegacy_branches\nlauncher\nlow_model\nmid_model\nhigh_model\nsetup\ndir'
+check "unset" "$out" 0 "$code" "root=$repo" "main_root=$repo" "default_branch=" "base_branch=" "branch=main" "layout=workflow" "dir=$repo/.workflow" "mode=unset" "ignore_source=" "features=" "legacy_branches=" "project_ignored="
+expected_order=$'root\nmain_root\ndefault_branch\nbase_branch\nbranch\nlayout\nmode\nignore_source\nfeatures\nlegacy_branches\nlauncher\nlow_model\nmid_model\nhigh_model\nsetup\nproject_ignored\ndir'
 [[ "$(cut -d= -f1 <<<"$out")" == "$expected_order" ]] && echo "PASS key order exact" || { echo "FAIL key order exact"; failures=$((failures + 1)); }
 check "settings defaults" "$out" 0 "$code" "launcher=auto" "low_model=haiku" "mid_model=sonnet" "high_model=opus" "setup=no"
 
-new_repo; git config --global xwf.baseBranch main; git -C "$repo" config xwf.baseBranch release/2.0; run "$repo"
-check "base branch: repo overrides global" "$out" 0 "$code" "base_branch=release/2.0"
+new_repo
+put user '{"launcher":"headless","midModel":"user/mid","baseBranch":"main"}'
+put project '{"launcher":"omp","highModel":"anthropic/claude-opus-5-5","baseBranch":"develop"}'
+put local '{"baseBranch":"release/2.0"}'
+run "$repo"
+check "settings: local > project > user > default" "$out" 0 "$code" "launcher=omp" "low_model=haiku" "mid_model=user/mid" "high_model=anthropic/claude-opus-5-5" "base_branch=release/2.0"
 
-new_repo; git config --global xwf.launcher headless; git config --global xwf.midModel global/mid
-git -C "$repo" config xwf.launcher omp; git -C "$repo" config xwf.highModel anthropic/claude-opus-5-5; run "$repo"
-check "settings: repo overrides global" "$out" 0 "$code" "launcher=omp" "low_model=haiku" "mid_model=global/mid" "high_model=anthropic/claude-opus-5-5"
+new_repo; put user '{"setupVersion":1}'; run "$repo"
+check "setup: user version 1" "$out" 0 "$code" "setup=yes"
 
-new_repo; git config --global xwf.setupVersion 1; run "$repo"
-check "setup: global version 1" "$out" 0 "$code" "setup=yes"
+new_repo; put project '{"setupVersion":1}'; put local '{"setupVersion":1}'; run "$repo"
+check "setup: only the user file counts" "$out" 0 "$code" "setup=no"
 
-new_repo; git config --global xwf.setupVersion 1; git -C "$repo" config xwf.setupVersion 0; run "$repo"
-check "setup: repo 0 overrides global 1" "$out" 0 "$code" "setup=no"
+new_repo; put user '{"setupVersion":0}'; run "$repo"
+check "setup: version 0" "$out" 0 "$code" "setup=no"
 
-new_repo; git -C "$repo" config xwf.setupVersion abc; run "$repo"
+new_repo; put user '{"setupVersion":"abc"}'; run "$repo"
 check "setup: non-numeric" "$out" 0 "$code" "setup=no"
 
-new_repo; git -C "$repo" config xwf.setupVersion 2; run "$repo"
-check "setup: repo version 2" "$out" 0 "$code" "setup=yes"
+new_repo; put user '{"setupVersion":2}'; run "$repo"
+check "setup: user version 2" "$out" 0 "$code" "setup=yes"
 
-new_repo; git -C "$repo" config xwf.launcher tmux; run "$repo"
+new_repo; put local '{"launcher":"tmux"}'; run "$repo"
 check "invalid launcher" "$out" 2 "$code" "error=invalid-launcher"
 
+new_repo; put project '{"launcher":'; run "$repo"
+check "invalid settings file" "$out" 2 "$code" "error=invalid-settings" "settings_file=$repo/.xwf/settings.json"
+
+new_repo; put project '["launcher"]'; run "$repo"
+check "settings file that is not an object" "$out" 2 "$code" "error=invalid-settings"
+
 new_repo; commit_init; run "$repo" my-feature
-expected_order=$'root\nmain_root\ndefault_branch\nbase_branch\nbranch\nlayout\nmode\nignore_source\nfeatures\nlegacy_branches\nlauncher\nlow_model\nmid_model\nhigh_model\nsetup\ndir\nfeature_branch\nfeature_base\nfeature_branch_exists\nworktree\nworktree_exists'
+expected_order=$'root\nmain_root\ndefault_branch\nbase_branch\nbranch\nlayout\nmode\nignore_source\nfeatures\nlegacy_branches\nlauncher\nlow_model\nmid_model\nhigh_model\nsetup\nproject_ignored\ndir\nfeature_branch\nfeature_base\nfeature_branch_exists\nworktree\nworktree_exists'
 [[ "$(cut -d= -f1 <<<"$out")" == "$expected_order" ]] && echo "PASS key order exact with slug" || { echo "FAIL key order exact with slug"; failures=$((failures + 1)); }
 check "default branch from local main" "$out" 0 "$code" "default_branch=main"
 
@@ -172,8 +196,18 @@ check "same slug on two bases" "$out" 2 "$code" "error=ambiguous-slug"
 new_repo; commit_init; mkdir -p "$repo/.workflow/shipped"; run "$repo" shipped
 check "merged tracker dir without worktree" "$out" 0 "$code" "features=shipped" "worktree_exists=no" "dir=$repo/.workflow/shipped"
 
-new_repo; commit_init; mkdir -p "$(dirname "$repo")/wts"; git -C "$repo" config xwf.worktreeRoot ../wts; run "$repo" bar
-check "xwf.worktreeRoot relative to main checkout" "$out" 0 "$code" "worktree=$(dirname "$repo")/wts/repo-xwf-bar"
+new_repo; commit_init; mkdir -p "$(dirname "$repo")/wts"; put local '{"worktreeRoot":"../wts"}'; run "$repo" bar
+check "worktreeRoot relative to main checkout" "$out" 0 "$code" "worktree=$(dirname "$repo")/wts/repo-xwf-bar"
+
+new_repo; commit_init; mkdir -p "$HOME/wts"; put user '{"worktreeRoot":"~/wts"}'; run "$repo" bar
+check "worktreeRoot with ~ in the user file" "$out" 0 "$code" "worktree=$HOME/wts/repo-xwf-bar"
+
+new_repo; commit_init; mkdir -p "$(dirname "$repo")/wts"; put project '{"worktreeRoot":"../wts"}'; run "$repo" bar
+check "worktreeRoot in the project file is ignored" "$out" 0 "$code" "project_ignored=worktreeRoot" "worktree=$(dirname "$repo")/repo-xwf-bar"
+
+new_repo; commit_init; wt="$(dirname "$repo")/repo-xwf-foo"; git -C "$repo" worktree add -q -b xwf/main/foo "$wt" main
+put local '{"midModel":"local/mid"}'; run "$wt"
+check "repo settings are read from the main checkout" "$out" 0 "$code" "mid_model=local/mid"
 
 new_repo; commit_init; mkdir -p "$repo/.workflow/alpha"; wt="$(dirname "$repo")/repo-xwf-beta"
 git -C "$repo" worktree add -q -b xwf/main/beta "$wt" main; run "$repo"

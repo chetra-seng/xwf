@@ -1,7 +1,6 @@
 ---
 name: setup
 description: "xwf: first-run setup; asks for each xwf setting one at a time with suggested defaults. Required before other xwf commands. Manual only; use only when the user invokes it."
-argument-hint: "[--global | --repo]"
 disable-model-invocation: true
 metadata:
   internal: true

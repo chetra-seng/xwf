@@ -16,27 +16,31 @@ if [[ -n "$slug" && ! "$slug" =~ ^[a-z0-9][a-z0-9-]*$ ]]; then
   exit 2
 fi
 
-# User settings from git config (repo, then --global): subagent launcher and tier models.
-launcher=$(git -C "$root" config --get xwf.launcher || true)
-launcher=${launcher:-auto}
+# Settings from the user, project and local settings files (scripts/settings.sh).
+here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+settings=$(cd "$root" && bash "$here/settings.sh" show) || { printf '%s\n' "$settings"; exit 2; }
+launcher="" low_model="" mid_model="" high_model="" worktree_root="" base_branch="" setup_version="" project_ignored=""
+while IFS=$'\t' read -r key scope value; do
+  case "$key" in
+    launcher) launcher=$value ;;
+    lowModel) low_model=$value ;;
+    midModel) mid_model=$value ;;
+    highModel) high_model=$value ;;
+    worktreeRoot) worktree_root=$value ;;
+    baseBranch) base_branch=$value ;;
+    setupVersion) setup_version=$value ;;
+    ignored) project_ignored=$value ;;
+  esac
+done <<<"$settings"
 if [[ ! "$launcher" =~ ^(auto|omp|headless)$ ]]; then
   echo "error=invalid-launcher"
   exit 2
 fi
-low_model=$(git -C "$root" config --get xwf.lowModel || true)
-mid_model=$(git -C "$root" config --get xwf.midModel || true)
-high_model=$(git -C "$root" config --get xwf.highModel || true)
-low_model=${low_model:-haiku}
-mid_model=${mid_model:-sonnet}
-high_model=${high_model:-opus}
-# First-run setup marker: xwf.setupVersion must be an integer >= 1.
-setup_version=$(git -C "$root" config --get xwf.setupVersion || true)
+# First-run setup marker in the user file: setupVersion must be an integer >= 1.
 setup=no
 if [[ "$setup_version" =~ ^[0-9]+$ && ! "$setup_version" =~ ^0+$ ]]; then
   setup=yes
 fi
-# Branch new features start from and merge back into; empty means the branch the user is on.
-base_branch=$(git -C "$root" config --get xwf.baseBranch || true)
 
 slug_re='^[a-z0-9][a-z0-9-]*$'
 
@@ -132,9 +136,9 @@ else
   dir=$root/.workflow
 fi
 
-printf 'root=%s\nmain_root=%s\ndefault_branch=%s\nbase_branch=%s\nbranch=%s\nlayout=%s\nmode=%s\nignore_source=%s\nfeatures=%s\nlegacy_branches=%s\nlauncher=%s\nlow_model=%s\nmid_model=%s\nhigh_model=%s\nsetup=%s\n' \
+printf 'root=%s\nmain_root=%s\ndefault_branch=%s\nbase_branch=%s\nbranch=%s\nlayout=%s\nmode=%s\nignore_source=%s\nfeatures=%s\nlegacy_branches=%s\nlauncher=%s\nlow_model=%s\nmid_model=%s\nhigh_model=%s\nsetup=%s\nproject_ignored=%s\n' \
   "$root" "$main_root" "$default_branch" "$base_branch" "$branch" "$layout" "$mode" "$ignore_source" "$features" \
-  "$legacy_branches" "$launcher" "$low_model" "$mid_model" "$high_model" "$setup"
+  "$legacy_branches" "$launcher" "$low_model" "$mid_model" "$high_model" "$setup" "$project_ignored"
 
 if [[ -z "$slug" ]]; then
   printf 'dir=%s\n' "$dir"
@@ -168,7 +172,10 @@ if [[ -n "$feature_branch" ]]; then
 fi
 
 if [[ "$worktree_exists" == no ]]; then
-  base=$(git -C "$root" config --type=path --get xwf.worktreeRoot || true)
+  base=$worktree_root
+  if [[ "$base" == "~/"* ]]; then
+    base=$HOME/${base#"~/"}
+  fi
   if [[ -z "$base" ]]; then
     base=$(dirname "$main_root")
   elif [[ "$base" != /* ]]; then
