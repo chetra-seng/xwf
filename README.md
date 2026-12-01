@@ -47,16 +47,25 @@ For Claude Code, use `~/.claude/skills` instead. In omp the commands are `/skill
 |---|---|
 | `/xwf` | Shows where each open feature is and suggests the next step |
 | `/xwf-setup` | First-run setup |
-| `/xwf-init` | Picks where tracker files live and whether git tracks them |
-| `/xwf-feature <request>` | Creates the branch and worktree, interviews you, writes `SPEC.md` |
+| `/xwf-init` | Decides how git treats tracker files: track them, ignore them just for you, or ignore them for the team (see [Tracker files](#tracker-files)) |
+| `/xwf-feature <request>` | Creates the branch and worktree, saves your request as `REQUEST.md`, interviews you, writes `SPEC.md`. Takes request text or a path to a `REQUEST.md` file |
 | `/xwf-plan` | Turns the approved spec into `TASKS.md` |
 | `/xwf-run [--auto] [--parallel]` | Runs the tasks through subagents and reviews each one |
 | `/xwf-review [task-id]` | Reviews one task again, or the whole feature against the spec |
 | `/xwf-finish` | Tests, rebases, tests again, then asks before merging |
-| `/xwf-auto <request>` | Does all of the above in one go |
+| `/xwf-auto <request>` | Does all of the above in one go. Takes several requests the same way as `/xwf-feature` |
 | `/xwf-config` | Shows or changes settings |
 
-`/xwf-auto` still stops for you to approve the spec, unless you pass `--no-gate` (save that for small, obvious changes). `/xwf-finish` always asks before it merges or deletes anything.
+To start several features at once, quote each request or pass several `REQUEST.md` paths. This works for `/xwf-feature` and `/xwf-auto`:
+
+```text
+/xwf-feature "add CSV export to reports" "dark mode toggle in settings"
+/xwf-feature docs/requests/export.md docs/requests/dark-mode.md
+```
+
+xwf confirms the list and a slug for each, then takes the features one at a time. Each one gets its own branch, worktree, interview, and spec approval. Unquoted text is always treated as one request. `/xwf-auto` asks for every spec approval first, then plans, runs, and finishes the features one after another; a blocked feature doesn't stop the rest.
+
+`/xwf-auto` still stops for you to approve each spec, unless you pass `--no-gate` (save that for small, obvious changes). `/xwf-finish` always asks before it merges or deletes anything.
 
 ## Configuration
 
@@ -77,7 +86,18 @@ For every setting and what it does, see [docs/configuration.md](docs/configurati
 - **Worktrees in Claude Code** live outside your session's directory. Run `/add-dir <worktree>` so edits there don't prompt for permission.
 - **New worktrees only have tracked files.** xwf offers to install dependencies and copy ignored files like `.env` before the first test run.
 - **Parallel features** can clash over dev server ports or test databases. xwf warns you when it spots this, but it won't touch your config.
-- **Tracker files** (`SPEC.md`, `TASKS.md`, `PROGRESS.md`) go in `.workflow/<slug>/` by default. `/xwf-init` lets you choose whether to commit them.
+
+## Tracker files
+
+Each feature keeps `REQUEST.md` (your request, word for word), `SPEC.md`, `TASKS.md`, and `PROGRESS.md` in `.workflow/<slug>/` inside its worktree. `/xwf-init` asks how git should treat them:
+
+| Option | What it does |
+|---|---|
+| Track in git | Commits `.workflow/.gitkeep`. Tracker files are committed on the feature branch along with the work |
+| Ignore just for me | Adds `.workflow/` to `.git/info/exclude` (shared by all worktrees). Commits nothing |
+| Ignore for the team | Adds `.workflow/` to `.gitignore` and commits it |
+
+If your ignore rules already ignore a root-level `REQUEST.md`, xwf keeps tracker files untracked at the worktree root and doesn't ask. Run `/xwf-init` again at any time to see the current mode.
 
 ## Contributing
 

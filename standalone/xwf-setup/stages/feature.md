@@ -4,10 +4,11 @@ Goal: create the feature branch and worktree, and turn a request into an approve
 
 ## Steps
 
-1. Get the request, in this order:
-   - request text from the arguments the user passed (after `feature`);
-   - a path to an existing `REQUEST.md` in the arguments -> read it;
+1. Get the requests, in this order:
+   - the arguments the user passed (after `feature`): each double-quoted string is one request; each path to an existing file (such as a `REQUEST.md`) is one request -> read it; the remaining text, if any, is one request as a whole. Never split unquoted text yourself;
    - otherwise ask the user for the request.
+
+   Several requests -> before creating anything, list them numbered, each with a proposed slug (step 2 rules, all different), and confirm the list and slugs in one question. Then run steps 3-11 for each request in turn, finishing one feature (approved `SPEC.md`) before starting the next: each gets its own slug, branch, worktree, `REQUEST.md`, `SPEC.md` and approval. The confirmed slug replaces the step 2 proposal; a slug refused in step 5 -> ask for another one for that request only.
 2. Propose a slug: kebab-case, at most 4 words, matching `^[a-z0-9][a-z0-9-]*$`. Do not create anything yet; confirm the slug together with the first interview round (step 5).
 3. Before asking anything, read the code relevant to the request (entry points, affected modules, existing patterns, tests).
 4. Ask ONLY what the code cannot answer: scope, edge cases, tradeoffs, interface/API shape, data/migration changes, permissions. Batch questions, at most 5 per round, and give a recommended default for each.
@@ -32,4 +33,4 @@ Goal: create the feature branch and worktree, and turn a request into an approve
     - Only on explicit approval -> set the first line to `Status: approved`.
 11. Tracked mode only: after approval, in `worktree` on `feature_branch`, `git add` exactly `<dir>/REQUEST.md` and `<dir>/SPEC.md` and commit them (`docs: spec for <slug>`, or the repo's convention). Untracked mode: never stage them.
 
-Next: `xwf plan <slug>` (or bare `xwf`).
+Next: `xwf plan <slug>` (or bare `xwf`); several features -> one `xwf plan <slug>` per slug.
