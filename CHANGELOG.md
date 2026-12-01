@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.5.0](https://github.com/chetra-seng/xwf/compare/v0.4.0...v0.5.0) (2026-12-01)
+
+
+### Features
+
+* accept several requests in xwf feature and xwf auto ([1666291](https://github.com/chetra-seng/xwf/commit/1666291c2f1409da989b34259a4ca98625bdc689))
+
+
+### Bug Fixes
+
+* mark non-Claude harnesses experimental; map full model ids for Claude Code subagents ([08d58d6](https://github.com/chetra-seng/xwf/commit/08d58d601bb319f4321a20d4c7f258952a6d903e))
+
 ## [0.4.0](https://github.com/chetra-seng/xwf/compare/v0.3.0...v0.4.0) (2026-11-30)
 
 
