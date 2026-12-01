@@ -2,7 +2,7 @@
 
 Usage: `xwf setup`. Goal: first-run setup. Ask for each xwf setting one at a time, suggest a value, save the answers to your user settings, and mark setup done. Every other xwf command except `xwf config` refuses to run until setup is done. Safe to re-run: it suggests the current values.
 
-Setup writes only the user file `~/.xwf/settings.json` (the scopes and keys are in `stages/config.md`): `launcher`, `lowModel`, `midModel`, `highModel`, optionally `worktreeRoot` and `baseBranch`, and the marker `setupVersion` = `1`. Team and per-repo values belong in project or local scope through `xwf config`.
+Setup writes only the user file `~/.xwf/settings.json` (the scopes and keys are in `stages/config.md`): `launcher`, `lowModel`, `midModel`, `highModel`, optionally `worktreeRoot`, `baseBranch` and `branchPrefix`, and the marker `setupVersion` = `1`. Team and per-repo values belong in project or local scope through `xwf config`.
 
 ## Steps
 
@@ -18,10 +18,11 @@ Setup writes only the user file `~/.xwf/settings.json` (the scopes and keys are 
       For steps 2-4: `omp` installed -> suggest the newest matching model from `omp models` as an exact `provider/model-id` (e.g. `haiku` -> the newest `anthropic/claude-haiku-*`) and offer the other chat models it lists; otherwise suggest the short name. Any model id the user types is fine.
    5. Worktree location (`worktreeRoot`, default: next to the main checkout, `<parent of main checkout>/<repo>-xwf-<slug>`). Offer the default or a directory; a relative path resolves from each repo's main checkout.
    6. Base branch (`baseBranch`, default: the branch you are on). Features start from it and `xwf finish` merges them back into it. Offer the default (recommended) or a branch name such as `main`. A branch name here applies to every repo, so every repo needs that branch; per-repo choices fit `xwf config baseBranch <branch> --project` or `--local` better.
+   7. Branch prefix (`branchPrefix`, default `xwf/`). New feature branches are named `<prefix><slug>`, and `xwf feature` still lets you pick another prefix per feature. Offer the default (recommended) or a prefix ending in `/`, such as `feat/`. A prefix other than `xwf/` -> tell the risks from `reference/worktrees.md` ("Branch prefix") before moving on.
 3. Show a summary table (setting, value) and ask to save. No -> go back to the step the user wants to change.
 4. Save with `bash scripts/settings.sh`:
    - `set user <key> <value>` for the launcher and the three models.
-   - Worktree location and base branch: default -> `unset user <key>`; else `set user <key> <value>`.
+   - Worktree location, base branch and branch prefix: default -> `unset user <key>`; else `set user <key> <value>`.
    - Last: `set user setupVersion 1`.
    An `error=` line -> report it and ask that step again. Never edit omp or harness config.
 5. Inside a git repo: run `bash scripts/resolve.sh`. Expect `setup=yes`. Keys the project or local file sets win over the user file: run `bash scripts/settings.sh show`, name each key whose scope is `project` or `local`, and say which value applies in this repo.

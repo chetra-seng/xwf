@@ -39,6 +39,9 @@ global_excludes() {
 
 commit_init() { git -C "$repo" commit -q --allow-empty -m init; }
 
+# record <branch> <base>: marks a branch as an xwf feature with that base, as `xwf feature` does.
+record() { git -C "$repo" config "branch.$1.xwfBase" "$2"; }
+
 # put <user|project|local> <json>: writes that settings file.
 put() {
   local f
@@ -84,17 +87,17 @@ new_repo; run "$repo" "Bad_Slug"
 check "invalid slug" "$out" 2 "$code" "error=invalid-slug"
 
 new_repo; run "$repo"
-check "unset" "$out" 0 "$code" "root=$repo" "main_root=$repo" "default_branch=" "base_branch=" "branch=main" "layout=workflow" "dir=$repo/.workflow" "mode=unset" "ignore_source=" "features=" "legacy_branches=" "project_ignored="
-expected_order=$'root\nmain_root\ndefault_branch\nbase_branch\nbranch\nlayout\nmode\nignore_source\nfeatures\nlegacy_branches\nlauncher\nlow_model\nmid_model\nhigh_model\nsetup\nproject_ignored\ndir'
+check "unset" "$out" 0 "$code" "root=$repo" "main_root=$repo" "default_branch=" "base_branch=" "branch_prefix=xwf/" "branch=main" "layout=workflow" "dir=$repo/.workflow" "mode=unset" "ignore_source=" "features=" "legacy_branches=" "project_ignored="
+expected_order=$'root\nmain_root\ndefault_branch\nbase_branch\nbranch_prefix\nbranch\nlayout\nmode\nignore_source\nfeatures\nlegacy_branches\nlauncher\nlow_model\nmid_model\nhigh_model\nsetup\nproject_ignored\ndir'
 [[ "$(cut -d= -f1 <<<"$out")" == "$expected_order" ]] && echo "PASS key order exact" || { echo "FAIL key order exact"; failures=$((failures + 1)); }
 check "settings defaults" "$out" 0 "$code" "launcher=auto" "low_model=haiku" "mid_model=sonnet" "high_model=opus" "setup=no"
 
 new_repo
 put user '{"launcher":"headless","midModel":"user/mid","baseBranch":"main"}'
 put project '{"launcher":"omp","highModel":"anthropic/claude-opus-5-5","baseBranch":"develop"}'
-put local '{"baseBranch":"release/2.0"}'
+put local '{"baseBranch":"release/2.0","branchPrefix":"feat/"}'
 run "$repo"
-check "settings: local > project > user > default" "$out" 0 "$code" "launcher=omp" "low_model=haiku" "mid_model=user/mid" "high_model=anthropic/claude-opus-5-5" "base_branch=release/2.0"
+check "settings: local > project > user > default" "$out" 0 "$code" "launcher=omp" "low_model=haiku" "mid_model=user/mid" "high_model=anthropic/claude-opus-5-5" "base_branch=release/2.0" "branch_prefix=feat/"
 
 new_repo; put user '{"setupVersion":1}'; run "$repo"
 check "setup: user version 1" "$out" 0 "$code" "setup=yes"
@@ -114,6 +117,9 @@ check "setup: user version 2" "$out" 0 "$code" "setup=yes"
 new_repo; put local '{"launcher":"tmux"}'; run "$repo"
 check "invalid launcher" "$out" 2 "$code" "error=invalid-launcher"
 
+new_repo; put local '{"branchPrefix":"feat"}'; run "$repo"
+check "branch prefix without a trailing slash" "$out" 2 "$code" "error=invalid-branch-prefix"
+
 new_repo; put project '{"launcher":'; run "$repo"
 check "invalid settings file" "$out" 2 "$code" "error=invalid-settings" "settings_file=$repo/.xwf/settings.json"
 
@@ -121,7 +127,7 @@ new_repo; put project '["launcher"]'; run "$repo"
 check "settings file that is not an object" "$out" 2 "$code" "error=invalid-settings"
 
 new_repo; commit_init; run "$repo" my-feature
-expected_order=$'root\nmain_root\ndefault_branch\nbase_branch\nbranch\nlayout\nmode\nignore_source\nfeatures\nlegacy_branches\nlauncher\nlow_model\nmid_model\nhigh_model\nsetup\nproject_ignored\ndir\nfeature_branch\nfeature_base\nfeature_branch_exists\nworktree\nworktree_exists'
+expected_order=$'root\nmain_root\ndefault_branch\nbase_branch\nbranch_prefix\nbranch\nlayout\nmode\nignore_source\nfeatures\nlegacy_branches\nlauncher\nlow_model\nmid_model\nhigh_model\nsetup\nproject_ignored\ndir\nfeature_branch\nfeature_base\nfeature_branch_exists\nworktree\nworktree_exists'
 [[ "$(cut -d= -f1 <<<"$out")" == "$expected_order" ]] && echo "PASS key order exact with slug" || { echo "FAIL key order exact with slug"; failures=$((failures + 1)); }
 check "default branch from local main" "$out" 0 "$code" "default_branch=main"
 
@@ -158,12 +164,12 @@ check "dir with slug, no worktree yet" "$out" 0 "$code" "root=$repo" "feature_br
 
 # Linked worktree for feature "foo".
 new_repo; commit_init; wt="$(dirname "$repo")/repo-xwf-foo"
-git -C "$repo" worktree add -q -b xwf/main/foo "$wt" main
+git -C "$repo" worktree add -q -b xwf/foo "$wt" main; record xwf/foo main
 [[ -f "$wt/.git" ]] && echo "PASS worktree .git is a file" || { echo "FAIL worktree .git is a file"; failures=$((failures + 1)); }
 run "$wt"
-check "inside worktree" "$out" 0 "$code" "root=$wt" "main_root=$repo" "branch=xwf/main/foo" "default_branch=main" "mode=unset" "features=foo" "dir=$wt/.workflow"
+check "inside worktree" "$out" 0 "$code" "root=$wt" "main_root=$repo" "branch=xwf/foo" "default_branch=main" "mode=unset" "features=foo" "dir=$wt/.workflow"
 run "$repo" foo
-check "slug with worktree, from main checkout" "$out" 0 "$code" "feature_branch=xwf/main/foo" "feature_base=main" "feature_branch_exists=yes" "worktree=$wt" "worktree_exists=yes" "dir=$wt/.workflow/foo"
+check "slug with worktree, from main checkout" "$out" 0 "$code" "feature_branch=xwf/foo" "feature_base=main" "feature_branch_exists=yes" "worktree=$wt" "worktree_exists=yes" "dir=$wt/.workflow/foo"
 run "$wt" foo
 check "slug with worktree, from the worktree" "$out" 0 "$code" "root=$wt" "worktree=$wt" "dir=$wt/.workflow/foo"
 exclude=$(cd "$wt" && git rev-parse --path-format=absolute --git-path info/exclude)
@@ -174,24 +180,30 @@ grep -q '^ignore_source=.*info/exclude:[0-9]*:.workflow/$' <<<"$out" && echo "PA
 
 new_repo; mkdir -p "$repo/.workflow"; touch "$repo/.workflow/.gitkeep"
 git -C "$repo" add .workflow/.gitkeep; git -C "$repo" commit -qm init
-wt="$(dirname "$repo")/repo-xwf-foo"; git -C "$repo" worktree add -q -b xwf/main/foo "$wt" main; run "$wt"
+wt="$(dirname "$repo")/repo-xwf-foo"; git -C "$repo" worktree add -q -b xwf/foo "$wt" main; record xwf/foo main; run "$wt"
 check "tracked, from worktree" "$out" 0 "$code" "mode=tracked"
 
-new_repo; commit_init; git -C "$repo" branch xwf/main/orphan; git -C "$repo" branch xwf/main/Bad_Name; run "$repo" orphan
+new_repo; commit_init; git -C "$repo" branch xwf/orphan; record xwf/orphan main; git -C "$repo" branch xwf/Bad_Name; record xwf/Bad_Name main; run "$repo" orphan
 check "branch without worktree" "$out" 0 "$code" "features=orphan" "feature_branch_exists=yes" "worktree_exists=no" "worktree=$(dirname "$repo")/repo-xwf-orphan"
 
 new_repo; commit_init; wt="$(dirname "$repo")/repo-xwf-gone"
-git -C "$repo" worktree add -q -b xwf/main/gone "$wt" main; rm -rf "$wt"; run "$repo" gone
+git -C "$repo" worktree add -q -b xwf/gone "$wt" main; record xwf/gone main; rm -rf "$wt"; run "$repo" gone
 check "stale worktree entry counts as missing" "$out" 0 "$code" "worktree_exists=no" "feature_branch_exists=yes"
 
-new_repo; commit_init; git -C "$repo" branch release/2.0; git -C "$repo" branch xwf/release/2.0/hotfix; run "$repo" hotfix
-check "base with a slash" "$out" 0 "$code" "features=hotfix" "feature_branch=xwf/release/2.0/hotfix" "feature_base=release/2.0" "feature_branch_exists=yes"
+new_repo; commit_init; git -C "$repo" branch release/2.0; git -C "$repo" branch xwf/hotfix; record xwf/hotfix release/2.0; run "$repo" hotfix
+check "base with a slash" "$out" 0 "$code" "features=hotfix" "feature_branch=xwf/hotfix" "feature_base=release/2.0" "feature_branch_exists=yes"
 
-new_repo; commit_init; git -C "$repo" branch xwf/old-feat; git -C "$repo" branch xwf/main/new-feat; run "$repo"
-check "old-style branch is reported, not listed as a feature" "$out" 0 "$code" "features=new-feat" "legacy_branches=xwf/old-feat"
+new_repo; commit_init; git -C "$repo" branch develop; git -C "$repo" branch feat/login; record feat/login develop; run "$repo" login
+check "custom prefix, base from the record" "$out" 0 "$code" "features=login" "feature_branch=feat/login" "feature_base=develop" "feature_branch_exists=yes" "legacy_branches="
 
-new_repo; commit_init; git -C "$repo" branch develop; git -C "$repo" branch xwf/main/dup; git -C "$repo" branch xwf/develop/dup; run "$repo" dup
-check "same slug on two bases" "$out" 2 "$code" "error=ambiguous-slug"
+new_repo; commit_init; git -C "$repo" branch feat/mine; record fix/deleted main; run "$repo"
+check "branch without record and record without branch are not features" "$out" 0 "$code" "features=" "legacy_branches="
+
+new_repo; commit_init; git -C "$repo" branch xwf/old-feat; git -C "$repo" branch xwf/main/older; git -C "$repo" branch xwf/new-feat; record xwf/new-feat main; run "$repo"
+check "unrecorded xwf/ branches are reported, not listed as features" "$out" 0 "$code" "features=new-feat" "legacy_branches=xwf/main/older,xwf/old-feat"
+
+new_repo; commit_init; git -C "$repo" branch feat/dup; record feat/dup main; git -C "$repo" branch fix/dup; record fix/dup main; run "$repo" dup
+check "same slug under two prefixes" "$out" 2 "$code" "error=ambiguous-slug" "branches=feat/dup,fix/dup"
 
 new_repo; commit_init; mkdir -p "$repo/.workflow/shipped"; run "$repo" shipped
 check "merged tracker dir without worktree" "$out" 0 "$code" "features=shipped" "worktree_exists=no" "dir=$repo/.workflow/shipped"
@@ -205,12 +217,12 @@ check "worktreeRoot with ~ in the user file" "$out" 0 "$code" "worktree=$HOME/wt
 new_repo; commit_init; mkdir -p "$(dirname "$repo")/wts"; put project '{"worktreeRoot":"../wts"}'; run "$repo" bar
 check "worktreeRoot in the project file is ignored" "$out" 0 "$code" "project_ignored=worktreeRoot" "worktree=$(dirname "$repo")/repo-xwf-bar"
 
-new_repo; commit_init; wt="$(dirname "$repo")/repo-xwf-foo"; git -C "$repo" worktree add -q -b xwf/main/foo "$wt" main
+new_repo; commit_init; wt="$(dirname "$repo")/repo-xwf-foo"; git -C "$repo" worktree add -q -b xwf/foo "$wt" main
 put local '{"midModel":"local/mid"}'; run "$wt"
 check "repo settings are read from the main checkout" "$out" 0 "$code" "mid_model=local/mid"
 
 new_repo; commit_init; mkdir -p "$repo/.workflow/alpha"; wt="$(dirname "$repo")/repo-xwf-beta"
-git -C "$repo" worktree add -q -b xwf/main/beta "$wt" main; run "$repo"
+git -C "$repo" worktree add -q -b xwf/beta "$wt" main; record xwf/beta main; run "$repo"
 check "features from dirs and branches, sorted" "$out" 0 "$code" "features=alpha,beta"
 
 if [[ $failures -gt 0 ]]; then

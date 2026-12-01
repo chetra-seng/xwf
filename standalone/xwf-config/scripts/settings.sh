@@ -16,8 +16,8 @@ if ! command -v jq >/dev/null 2>&1; then
   exit 2
 fi
 
-keys=(launcher lowModel midModel highModel worktreeRoot baseBranch)
-defaults='{"launcher":"auto","lowModel":"haiku","midModel":"sonnet","highModel":"opus","worktreeRoot":"","baseBranch":""}'
+keys=(launcher lowModel midModel highModel worktreeRoot baseBranch branchPrefix)
+defaults='{"launcher":"auto","lowModel":"haiku","midModel":"sonnet","highModel":"opus","worktreeRoot":"","baseBranch":"","branchPrefix":"xwf/"}'
 
 main_root=""
 if git rev-parse --show-toplevel >/dev/null 2>&1; then
@@ -150,6 +150,13 @@ case "$cmd" in
       baseBranch)
         if ! git check-ref-format --branch "$value" >/dev/null 2>&1 || [[ "$value" == xwf/* || "$value" == xwf-task/* ]]; then
           echo "error=invalid-base-branch"
+          exit 2
+        fi
+        ;;
+      branchPrefix)
+        # Ends with "/" so the slug is the branch's last path component; xwf-task/ is for task branches.
+        if [[ "$value" != */ ]] || ! git check-ref-format --branch "${value}x" >/dev/null 2>&1 || [[ "$value" == xwf-task/* ]]; then
+          echo "error=invalid-branch-prefix"
           exit 2
         fi
         ;;

@@ -19,7 +19,7 @@ fi
 # Settings from the user, project and local settings files (scripts/settings.sh).
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 settings=$(cd "$root" && bash "$here/settings.sh" show) || { printf '%s\n' "$settings"; exit 2; }
-launcher="" low_model="" mid_model="" high_model="" worktree_root="" base_branch="" setup_version="" project_ignored=""
+launcher="" low_model="" mid_model="" high_model="" worktree_root="" base_branch="" branch_prefix="" setup_version="" project_ignored=""
 while IFS=$'\t' read -r key scope value; do
   case "$key" in
     launcher) launcher=$value ;;
@@ -28,12 +28,17 @@ while IFS=$'\t' read -r key scope value; do
     highModel) high_model=$value ;;
     worktreeRoot) worktree_root=$value ;;
     baseBranch) base_branch=$value ;;
+    branchPrefix) branch_prefix=$value ;;
     setupVersion) setup_version=$value ;;
     ignored) project_ignored=$value ;;
   esac
 done <<<"$settings"
 if [[ ! "$launcher" =~ ^(auto|omp|headless)$ ]]; then
   echo "error=invalid-launcher"
+  exit 2
+fi
+if [[ "$branch_prefix" != */ || "$branch_prefix" == xwf-task/* ]] || ! git check-ref-format --branch "${branch_prefix}x" >/dev/null 2>&1; then
+  echo "error=invalid-branch-prefix"
   exit 2
 fi
 # First-run setup marker in the user file: setupVersion must be an integer >= 1.
@@ -73,26 +78,39 @@ ignore_source_for() {
 ignore_source=""
 slugs=()
 
-# Feature branches xwf/<base>/<slug>, with or without a worktree.
-# Old-style xwf/<slug> branches (no base) are reported so the user can rename them.
+# Feature branches: local branches with an xwf base record (git config branch.<name>.xwfBase), whatever
+# their prefix. The record says where `xwf finish` merges; the slug is the last path component.
+# Branches under xwf/ without a record come from an older xwf; reported so the user can record their base.
 legacy=()
+matches=()
 feature_branch=""
-while IFS= read -r ref; do
-  s=${ref#refs/heads/xwf/}
-  if [[ "$s" == */* ]]; then
-    [[ "${s##*/}" =~ $slug_re ]] || continue
-    slugs+=("${s##*/}")
-    if [[ -n "$slug" && "${s##*/}" == "$slug" ]]; then
-      # Slugs are unique across bases; two branches for one slug cannot be resolved.
-      if [[ -n "$feature_branch" ]]; then
-        echo "error=ambiguous-slug"
-        exit 2
-      fi
-      feature_branch=${ref#refs/heads/}
-    fi
-  elif [[ "$s" =~ $slug_re ]]; then
-    legacy+=("xwf/$s")
+feature_base=""
+while IFS= read -r line; do
+  key=${line%% *}
+  b=${key#branch.}
+  b=${b%.xwfbase}
+  base=""
+  [[ "$line" == *" "* ]] && base=${line#* }
+  [[ -n "$base" && "${b##*/}" =~ $slug_re ]] || continue
+  git -C "$root" show-ref -q --verify "refs/heads/$b" || continue
+  slugs+=("${b##*/}")
+  if [[ -n "$slug" && "${b##*/}" == "$slug" ]]; then
+    matches+=("$b")
+    feature_branch=$b
+    feature_base=$base
   fi
+done < <(git -C "$root" config --local --get-regexp '^branch\..*\.xwfbase$' || true)
+
+# Slugs are unique across prefixes and bases; two branches for one slug cannot be resolved.
+if [[ ${#matches[@]} -gt 1 ]]; then
+  printf 'error=ambiguous-slug\nbranches=%s\n' "$(printf '%s\n' "${matches[@]}" | paste -sd, -)"
+  exit 2
+fi
+
+while IFS= read -r ref; do
+  b=${ref#refs/heads/}
+  [[ "${b##*/}" =~ $slug_re ]] || continue
+  [[ -z "$(git -C "$root" config --local --get "branch.$b.xwfBase" || true)" ]] && legacy+=("$b")
 done < <(git -C "$root" for-each-ref --format='%(refname)' refs/heads/xwf/)
 
 if git -C "$root" check-ignore -q -- REQUEST.md; then
@@ -136,8 +154,8 @@ else
   dir=$root/.workflow
 fi
 
-printf 'root=%s\nmain_root=%s\ndefault_branch=%s\nbase_branch=%s\nbranch=%s\nlayout=%s\nmode=%s\nignore_source=%s\nfeatures=%s\nlegacy_branches=%s\nlauncher=%s\nlow_model=%s\nmid_model=%s\nhigh_model=%s\nsetup=%s\nproject_ignored=%s\n' \
-  "$root" "$main_root" "$default_branch" "$base_branch" "$branch" "$layout" "$mode" "$ignore_source" "$features" \
+printf 'root=%s\nmain_root=%s\ndefault_branch=%s\nbase_branch=%s\nbranch_prefix=%s\nbranch=%s\nlayout=%s\nmode=%s\nignore_source=%s\nfeatures=%s\nlegacy_branches=%s\nlauncher=%s\nlow_model=%s\nmid_model=%s\nhigh_model=%s\nsetup=%s\nproject_ignored=%s\n' \
+  "$root" "$main_root" "$default_branch" "$base_branch" "$branch_prefix" "$branch" "$layout" "$mode" "$ignore_source" "$features" \
   "$legacy_branches" "$launcher" "$low_model" "$mid_model" "$high_model" "$setup" "$project_ignored"
 
 if [[ -z "$slug" ]]; then
@@ -145,13 +163,8 @@ if [[ -z "$slug" ]]; then
   exit 0
 fi
 
-feature_base=""
 feature_branch_exists=no
-if [[ -n "$feature_branch" ]]; then
-  feature_branch_exists=yes
-  feature_base=${feature_branch#xwf/}
-  feature_base=${feature_base%/*}
-fi
+[[ -n "$feature_branch" ]] && feature_branch_exists=yes
 
 # Worktree that has the feature branch checked out (skip stale entries whose path is gone).
 worktree=""

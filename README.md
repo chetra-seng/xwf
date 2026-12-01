@@ -9,7 +9,7 @@ Here's how a feature goes:
 3. **`/xwf-run`** gives each task to a subagent and reviews the result.
 4. **`/xwf-finish`** rebases, runs your tests, and merges back into the branch you started from once you say yes.
 
-Every feature gets its own branch (`xwf/<base>/<slug>`, where `<base>` is the branch you started from) and its own git worktree, so you can work on a few at once without them stepping on each other.
+Every feature gets its own branch (`xwf/<slug>`, or your own prefix like `feat/<slug>`) and its own git worktree, so you can work on a few at once without them stepping on each other. xwf remembers which branch each feature started from and merges it back there.
 
 ## Install
 

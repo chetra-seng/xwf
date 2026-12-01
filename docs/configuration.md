@@ -46,6 +46,7 @@ Without a scope flag, xwf asks. When you save to the project file, xwf offers to
 | `highModel` | `opus` | all | Model for HIGH (hard) tasks |
 | `launcher` | `auto` | all | How subagents start (see below) |
 | `baseBranch` | the branch you're on | all | Which branch features start from and merge back into (see below) |
+| `branchPrefix` | `xwf/` | all | Prefix for new feature branches, like `feat/` (see below) |
 | `worktreeRoot` | parent of your main checkout | user, local | Where `/xwf-feature` creates worktrees. Relative paths resolve from the main checkout |
 
 `worktreeRoot` is a folder on your own machine, so it can't go in the project file. If it's there anyway, xwf ignores it and tells you.
@@ -72,13 +73,7 @@ Inside omp, `/xwf-run` writes three agent files (`.omp/agents/xwf-low.md`, `xwf-
 
 By default, a feature starts from the branch you're on when you run `/xwf-feature`, and `/xwf-finish` merges it back into that same branch. Your own checkout never gets switched to another branch.
 
-The base goes into the feature's branch name, `xwf/<base>/<slug>`, so you can always see where a feature will land:
-
-```
-xwf/main/dark-mode
-xwf/develop/csv-export
-xwf/release/2.0/hotfix-login
-```
+xwf remembers each feature's base in your repo's git config (`branch.<feature branch>.xwfBase`), so the branch name doesn't need to carry it. `/xwf` shows the base next to each feature, and `/xwf-finish` names it before it merges.
 
 To always start from (and merge into) one branch, set it for the repo. Use `--project` to make it a team rule, or `--local` for just you:
 
@@ -86,9 +81,34 @@ To always start from (and merge into) one branch, set it for the repo. Use `--pr
 /xwf-config baseBranch main --project
 ```
 
-If you set it in your user file, every repo needs a branch with that name. Slugs must be unique across bases, so you can't have `dark-mode` on `main` and on `develop` at the same time.
+If you set it in your user file, every repo needs a branch with that name.
 
-Branches from older versions of xwf are named `xwf/<slug>`. xwf stops when it finds one and shows the rename, for example `git branch -m xwf/dark-mode xwf/main/dark-mode`. Its worktree moves along with it.
+### Branch prefix
+
+Feature branches are named `<prefix><slug>`. The prefix is `xwf/` unless you change it:
+
+```
+xwf/dark-mode
+feat/csv-export
+fix/hotfix-login
+```
+
+`/xwf-feature` suggests the `branchPrefix` setting when it proposes the slug, and you can pick a different prefix for that one feature. To change the suggestion, for example for a team that names branches `feat/...`:
+
+```text
+/xwf-config branchPrefix feat/ --project
+```
+
+A prefix has to end with `/`. Before you switch away from `xwf/`, xwf tells you what you're taking on:
+
+- Your own `feat/...` branches sit next to xwf's. If a branch with the name already exists, xwf won't take it over, so you pick another slug or prefix.
+- xwf recognises its branches by the base it recorded in this clone's git config, not by the name. Another clone, or a branch you recreate after deleting it, isn't an xwf feature there. Under `xwf/`, xwf notices such a branch and asks for its base. Under other prefixes it just doesn't see it.
+- CI, branch protection, and PR rules often act on `feat/` and `fix/`. xwf only pushes when you ask, but a branch pushed for a PR gets that treatment.
+- git can't create `feat/<slug>` while a branch named `feat` exists.
+
+Slugs must be unique across prefixes and bases, so you can't have `feat/login` and `fix/login` at the same time.
+
+Branches from older versions of xwf (`xwf/main/dark-mode`, or `xwf/dark-mode`) have no recorded base. xwf stops when it finds one and offers to record it, for example `git config branch.xwf/main/dark-mode.xwfBase main`. The branch keeps its name.
 
 ### Worktrees
 
@@ -96,8 +116,8 @@ Each feature's worktree is created at `<worktreeRoot>/<repo>-xwf-<slug>`:
 
 ```
 ~/code/myapp                  main checkout
-~/code/myapp-xwf-dark-mode    worktree on xwf/main/dark-mode
-~/code/myapp-xwf-csv-export   worktree on xwf/develop/csv-export
+~/code/myapp-xwf-dark-mode    worktree on xwf/dark-mode
+~/code/myapp-xwf-csv-export   worktree on feat/csv-export
 ```
 
 Changing `worktreeRoot` only affects new features. Existing worktrees stay where they are.

@@ -58,7 +58,7 @@ tab=$'\t'
 new_repo; run "$repo" show
 check "show: defaults" "$out" 0 "$code" "launcher${tab}default${tab}auto" "lowModel${tab}default${tab}haiku" \
   "midModel${tab}default${tab}sonnet" "highModel${tab}default${tab}opus" "worktreeRoot${tab}default${tab}" \
-  "baseBranch${tab}default${tab}" "setupVersion${tab}user${tab}"
+  "baseBranch${tab}default${tab}" "branchPrefix${tab}default${tab}xwf/" "setupVersion${tab}user${tab}"
 
 new_repo
 run "$repo" set user midModel user/mid
@@ -87,6 +87,9 @@ check "key: any case, xwf. prefix" "$out" 0 "$code" "file=$HOME/.xwf/settings.js
 ok "key stored canonically" jq -e '.baseBranch == "develop"' "$HOME/.xwf/settings.json"
 run "$repo" set user setupVersion 1
 ok "setupVersion stored as a number" jq -e '.setupVersion == 1' "$HOME/.xwf/settings.json"
+run "$repo" set project branchPrefix feat/
+check "branch prefix in project scope" "$out" 0 "$code" "file=$repo/.xwf/settings.json"
+ok "branch prefix stored" jq -e '.branchPrefix == "feat/"' "$repo/.xwf/settings.json"
 
 new_repo
 run "$repo" set user colour blue
@@ -99,6 +102,12 @@ run "$repo" set user baseBranch xwf/main/x
 check "base branch inside xwf/" "$out" 2 "$code" "error=invalid-base-branch"
 run "$repo" set user baseBranch "bad..name"
 check "base branch not a valid ref" "$out" 2 "$code" "error=invalid-base-branch"
+run "$repo" set user branchPrefix feat
+check "branch prefix without a trailing slash" "$out" 2 "$code" "error=invalid-branch-prefix"
+run "$repo" set user branchPrefix "bad..prefix/"
+check "branch prefix not a valid ref" "$out" 2 "$code" "error=invalid-branch-prefix"
+run "$repo" set user branchPrefix xwf-task/
+check "branch prefix inside xwf-task/" "$out" 2 "$code" "error=invalid-branch-prefix"
 run "$repo" set user midModel ""
 check "empty value" "$out" 2 "$code" "error=invalid-value"
 run "$repo" set project worktreeRoot ../wts

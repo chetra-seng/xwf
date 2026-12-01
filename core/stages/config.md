@@ -18,7 +18,8 @@ Precedence: `local` > `project` > `user` > default.
 | `lowModel` | model name or `provider/model-id` | `haiku` | all | Model for LOW tasks |
 | `midModel` | same | `sonnet` | all | Model for MID tasks |
 | `highModel` | same | `opus` | all | Model for HIGH tasks |
-| `baseBranch` | branch name | unset: the branch you are on | all | Branch new features start from and `xwf finish` merges back into. Existing features keep the base in their branch name (`xwf/<base>/<slug>`) |
+| `baseBranch` | branch name | unset: the branch you are on | all | Branch new features start from and `xwf finish` merges back into. Existing features keep the base recorded when they were created |
+| `branchPrefix` | prefix ending in `/` | `xwf/` | all | Prefix suggested for new feature branches (`<prefix><slug>`); `xwf feature` lets the user pick another per feature. Existing branches keep their names |
 | `worktreeRoot` | directory | parent of the main checkout | `user`, `local` | Where feature worktrees are created; relative paths resolve from the main checkout. A path on each person's machine, so never in `project` |
 
 Users may type a key in any case, with or without an `xwf.` prefix (`launcher`, `midmodel`, `xwf.baseBranch`); `settings.sh` maps it. Any other key -> refuse and list the keys.
@@ -39,12 +40,13 @@ Users may type a key in any case, with or without an `xwf.` prefix (`launcher`, 
    - Models: inside omp, xwf needs an exact `provider/model-id` for its project agents (`reference/difficulty.md`); suggest the exact id for a short name; keep what the user chooses.
    - `worktreeRoot`: warn if the directory does not exist.
    - `baseBranch`: inside a repo, warn if no local branch has that name. User scope: warn that every repo needs a branch with that name; project or local usually fits better.
+   - `branchPrefix` other than `xwf/`: tell the risks from `reference/worktrees.md` ("Branch prefix") and write only on yes. Project scope sets it for the whole team; say so.
 5. Write: `bash scripts/settings.sh set <scope> <key> <value>`, or `bash scripts/settings.sh unset <scope> <key>`. An `error=` line -> report it and go back to step 3:
-   - `error=invalid-key`, `error=invalid-launcher`, `error=invalid-model`, `error=invalid-base-branch`, `error=invalid-value`: the value or key is not allowed; show the table.
+   - `error=invalid-key`, `error=invalid-launcher`, `error=invalid-model`, `error=invalid-base-branch`, `error=invalid-branch-prefix`, `error=invalid-value`: the value or key is not allowed; show the table.
    - `error=key-not-allowed-in-scope`: `worktreeRoot` in project scope; offer user or local.
    - `error=not-a-git-repo`: project and local need a repo; offer user.
 6. Higher scopes hide lower ones. When the key is also set in a higher-precedence scope (from step 2), say so and offer to unset it there.
 7. Project scope: the file is meant to be committed. Tell the user its path (`bash scripts/settings.sh path project`) and offer to commit it alone (`chore: xwf project settings`, or the repo's convention). Never commit without a yes.
-8. Inside a git repo, run `bash scripts/resolve.sh` and report the effective `launcher`, `low_model`, `mid_model`, `high_model`, and `base_branch` (empty: the branch you are on).
+8. Inside a git repo, run `bash scripts/resolve.sh` and report the effective `launcher`, `low_model`, `mid_model`, `high_model`, `base_branch` (empty: the branch you are on), and `branch_prefix`.
 
 Settings take effect at the next xwf command; nothing needs a restart.

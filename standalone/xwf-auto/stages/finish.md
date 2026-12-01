@@ -6,7 +6,7 @@ Goal: verify the whole feature, merge `feature_branch` back into its base branch
 
 - Every row in `<dir>/PROGRESS.md` is `done`. Otherwise list the open rows (ID, status, Note) and stop; name `xwf run <slug>`.
 - `worktree_exists=yes` and `git -C <worktree> branch --show-current` is `feature_branch`. Otherwise refuse; name `xwf` (offers to restore the worktree).
-- `feature_base` exists as a local branch (`git show-ref --verify refs/heads/<feature_base>`). Otherwise refuse: the base branch was deleted or renamed. Ask which branch to merge into, then `git branch -m <feature_branch> xwf/<new base>/<slug>` and re-run `bash scripts/resolve.sh <slug>`.
+- `feature_base` exists as a local branch (`git show-ref --verify refs/heads/<feature_base>`). Otherwise refuse: the base branch was deleted or renamed. Ask which branch to merge into, then `git config branch.<feature_branch>.xwfBase <new base>` and re-run `bash scripts/resolve.sh <slug>`.
 - `git status --porcelain` in `worktree` shows nothing except tracker files in `dir`. Otherwise refuse, list the files, tell the user to commit/stash/discard.
 
 All steps run in `worktree` unless stated otherwise.
