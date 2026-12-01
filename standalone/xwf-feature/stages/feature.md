@@ -28,7 +28,7 @@ Goal: create the feature branch and worktree, and turn a request into an approve
    3. `git -C <main_root> worktree add -b <prefix><slug> <worktree> <base>`, then record the base right away: `git -C <main_root> config branch.<prefix><slug>.xwfBase <base>`. Without the record xwf does not recognise the branch as a feature.
    4. Re-run `bash scripts/resolve.sh <slug>` inside `worktree`. From here on every git command, script and subagent runs inside `worktree`.
    5. Run the checks in `reference/worktrees.md` ("Shared resources", "Fresh worktree") and warn once.
-   6. Tell the user the worktree path; Claude Code: `/add-dir <worktree>` (or start Claude Code inside it) so edits there don't prompt.
+   6. Tell the user the worktree path and, if needed, how to give the session access (`reference/worktrees.md`, "Layout & naming").
 7. Create `dir` and write `<dir>/REQUEST.md` with the user's request verbatim. No rewording, no summary.
 8. Repeat question rounds until scope, edge cases, and acceptance are clear. Do not ask what the code answers.
 9. Fill `templates/SPEC.md` into `<dir>/SPEC.md` with first line `Status: draft`. Acceptance criteria numbered and testable. Unresolved items go to Open questions.

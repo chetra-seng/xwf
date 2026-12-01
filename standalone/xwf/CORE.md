@@ -5,7 +5,7 @@ Spec-first feature workflow: interview -> SPEC.md (user approval) -> TASKS.md ->
 The wrapper skill that sent you here defined three things. Use them throughout:
 
 - **xwf home**: the directory every xwf path is relative to (`CORE.md`, `stages/`, `reference/`, `templates/`, `scripts/`).
-- **Command form**: how the user types commands. xwf files write commands as `xwf <command> <args>`, e.g. `xwf run <slug>`. Show them to the user in the wrapper's form: `/xwf-run <slug>` (skill installs) or `/xwf:run <slug>` (Claude Code plugin). Bare `xwf` is `/xwf` (skill installs) or `/xwf:xwf` (plugin).
+- **Command form**: how the user types commands. xwf files write commands as `xwf <command> <args>`, e.g. `xwf run <slug>`. Use the wrapper's form for this harness, including its form for bare `xwf`.
 - **Arguments**: what the user passed.
 
 ## 1. Resolve trackers

@@ -9,7 +9,7 @@ disable-model-invocation: true
 
 xwf home: the directory this SKILL.md was loaded from. Every xwf path (`CORE.md`, `stages/`, `reference/`, `templates/`, `scripts/`) is relative to it.
 
-Command form: `/xwf-<command>` (status: `/xwf`); in omp, `/skill:xwf-<command>` (status: `/skill:xwf`).
+Command form: in Codex, `$xwf-<command>` (status: `$xwf`); if the skill picker shows an `xwf:` prefix, use `$xwf:xwf-<command>` (status: `$xwf:xwf`). In omp, `/skill:xwf-<command>` (status: `/skill:xwf`); otherwise, `/xwf-<command>` (status: `/xwf`).
 
 Arguments: `$ARGUMENTS` (if not substituted, take them from the user's message).
 

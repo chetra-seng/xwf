@@ -1,6 +1,6 @@
 # xwf
 
-xwf makes your coding agent agree on a spec with you before it writes any code. It's a set of [Agent Skills](https://agentskills.io), built for Claude Code and omp. Codex, Cursor, OpenCode, and other harnesses that support Agent Skills can load it too, but I haven't tested those yet, so treat them as experimental.
+xwf makes your coding agent agree on a spec with you before it writes any code. It's a set of [Agent Skills](https://agentskills.io) for Claude Code, Codex, and omp. Cursor, OpenCode, and other Agent Skills harnesses are experimental.
 
 Here's how a feature goes:
 
@@ -38,7 +38,19 @@ omp plugin marketplace update xwf
 omp plugin upgrade xwf@xwf
 ```
 
-### Codex, Cursor, OpenCode, and others (experimental)
+### Codex
+
+The `npx` installer requires Node.js 22.20 or newer.
+
+```sh
+npx skills add chetra-seng/xwf -a codex
+```
+
+Add `-g` to install for your user instead of just this project. In Codex, invoke `$xwf-setup`, then `$xwf-feature <request>`; `$` or `/skills` opens the skill picker.
+
+`$xwf-run` uses [native Codex subagents](https://learn.chatgpt.com/docs/agent-configuration/subagents): GPT-6 Luna for small tasks, Sol for routine work, and Astra for difficult tasks by default. xwf picks the version available in your session. Use a Codex client with per-agent model selection; to choose a different model, use `$xwf-setup` or `$xwf-config`.
+
+### Cursor, OpenCode, and others (experimental)
 
 You'll need Node.js 22.20 or newer.
 
@@ -48,7 +60,7 @@ npx skills add chetra-seng/xwf
 
 Commands are `/xwf-feature`, `/xwf-run`, and so on. Add `-g` to install for your user instead of just this project.
 
-Expect some rough edges here. `/xwf-run` needs a subagent tool, and unless omp is installed, every task runs on your harness's default model instead of one picked for its difficulty. The models setup suggests (`haiku`, `sonnet`, `opus`) are Claude's, so type in your own model ids when it asks.
+`/xwf-run` needs a subagent tool or omp installed. A host that cannot select models for subagents uses its default model.
 
 ### Manual install
 
@@ -59,17 +71,19 @@ git clone https://github.com/chetra-seng/xwf.git && cd xwf
 mkdir -p ~/.agents/skills && for s in standalone/*/; do ln -sfn "$PWD/$s" ~/.agents/skills/"$(basename "$s")"; done
 ```
 
-For Claude Code, link them into `~/.claude/skills` instead. In omp the commands are `/skill:xwf-feature` and so on. Start a new session afterwards so the skills get picked up.
+For Claude Code, link them into `~/.claude/skills` instead. Start a new session afterwards so the skills get picked up.
+
+If Codex shows an `xwf:` prefix on the linked skills, use `$xwf:xwf-setup`, `$xwf:xwf-run`, and so on. The skill picker shows the exact names.
 
 Stick to one install method. If you link the skills and also install the plugin, you can end up with every command listed twice.
 
 ### First run
 
-Run `/xwf-setup` once before anything else. It walks you through each setting and suggests a default for each. The other commands won't run until you've done this.
+Run setup once before anything else (`$xwf-setup` in Codex). It walks you through each setting and suggests a default for each. The other commands won't run until you've done this.
 
 ## Commands
 
-The table uses the `/xwf-feature` form. With the Claude Code plugin it's `/xwf:feature`, and in omp it's `/skill:xwf-feature`.
+The table uses the `/xwf-feature` form. In Codex it's `$xwf-feature`, with the Claude Code plugin it's `/xwf:feature`, and in omp it's `/skill:xwf-feature`.
 
 | Command | What it does |
 |---|---|
@@ -129,6 +143,7 @@ For every setting and what it does, see [docs/configuration.md](docs/configurati
 
 - **Reviews and retries.** If a task fails review, the findings go back to the same subagent. After two failures it moves up to the next model. If the task itself is wrong (say, a broken test command), xwf stops and asks you instead of retrying.
 - **Worktrees in Claude Code** live outside your session's directory. Run `/add-dir <worktree>` so edits there don't prompt for permission.
+- **Worktrees in Codex** need write access for both the session and its subagents. If the sandbox blocks a worktree, approve access when prompted or relaunch with `codex --add-dir <worktree>`.
 - **New worktrees only have tracked files.** xwf offers to install dependencies and copy ignored files like `.env` before the first test run.
 - **Parallel features** can clash over dev server ports or test databases. xwf warns you when it spots this, but it won't touch your config.
 

@@ -10,6 +10,7 @@ Shared worktree conventions. Stages link to these sections instead of repeating 
 - Task worktrees (only `xwf run --parallel`): branch `xwf-task/<slug>/<ID>` from the current tip of `feature_branch`, path `<worktree>-<ID>`. xwf owns these branches: delete them with `git branch -D` after integration or reset. Never `--force`/`-D` anything else without asking.
 - Once the slug is chosen, every git command, script, subagent and Verify for that slug runs inside `worktree` (task worktree for parallel tasks).
 - Claude Code: the worktree is outside the session's working directory. Tell the user to run `/add-dir <worktree>` (or start Claude Code inside the worktree) so edits there don't prompt.
+- Codex: native subagents inherit the session's sandbox. If the feature or parallel task worktrees are outside its writable roots, request the normal approval or tell the user to relaunch with `codex --add-dir <worktree>` for the needed path(s). Keep the sandbox enabled.
 
 ## Branch prefix
 

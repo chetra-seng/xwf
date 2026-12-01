@@ -14,7 +14,7 @@ Precedence: `local` > `project` > `user` > default.
 
 | Key | Values | Default | Scopes | Effect |
 |---|---|---|---|---|
-| `launcher` | `auto`, `omp`, `headless` | `auto` | all | Subagent launcher (`reference/difficulty.md`). `omp`: omp task tool only, subagents show in omp's Agent Hub (Alt+A). `headless`: `omp -p` processes only. `auto`: first launcher that works. |
+| `launcher` | `auto`, `omp`, `headless` | `auto` | all | Subagent launcher (`reference/difficulty.md`). `auto`: native agents in Codex or omp, otherwise `omp -p` if installed, then the host's tool. `omp`: omp task tool inside omp. `headless`: prefer `omp -p`. |
 | `lowModel` | model name or `provider/model-id` | `haiku` | all | Model for LOW tasks |
 | `midModel` | same | `sonnet` | all | Model for MID tasks |
 | `highModel` | same | `opus` | all | Model for HIGH tasks |
@@ -35,7 +35,7 @@ Users may type a key in any case, with or without an `xwf.` prefix (`launcher`, 
    - `<key> <value>` given -> that change.
    - `<key> --unset` given -> remove it in the chosen scope.
    - No arguments -> ask which keys to change and their new values, offering the values in the table above (current value marked). Nothing to change -> stop.
-   - Models: offer a pick list, not only the defaults. `omp` installed -> the chat models from `omp models` (exact `provider/model-id`), grouped by provider, current value marked. Otherwise -> `haiku`, `sonnet`, `opus`, or any model id the user types. Ask per level (LOW, MID, HIGH); a level left alone keeps its value.
+   - Models: offer a pick list for the effective launcher, with the current value marked. Native Codex: use its model catalog if available, with tier suggestions from `reference/difficulty.md`. omp: group the chat models from `omp models` by provider, using exact `provider/model-id`. Otherwise offer `haiku`, `sonnet`, `opus`. In all cases accept model IDs the user types. Ask per level (LOW, MID, HIGH); a level left alone keeps its value.
 4. Check before writing (`settings.sh` refuses invalid values itself):
    - Models: inside omp, xwf needs an exact `provider/model-id` for its project agents (`reference/difficulty.md`); suggest the exact id for a short name; keep what the user chooses.
    - `worktreeRoot`: warn if the directory does not exist.

@@ -14,9 +14,9 @@ Worktrees read the repo files from your main checkout, so every feature sees the
 
 ## First run
 
-Run `/xwf-setup` once after installing (`/xwf:setup` with the Claude Code plugin, `/skill:xwf-setup` in omp). Every other command except `/xwf-config` will refuse to run until you do.
+Run setup once after installing (`$xwf-setup` in Codex, `/xwf:setup` with the Claude Code plugin, `/skill:xwf-setup` in omp, `/xwf-setup` otherwise). Every other command except config will refuse to run until you do.
 
-Setup asks one question per setting, each with a suggested answer, shows a summary, and saves to your **user** file. When omp is installed, the model questions suggest the newest matching model id and list the other models omp offers.
+Setup asks one question per setting, each with a suggested answer, shows a summary, and saves to your **user** file. With the native Codex launcher it suggests Codex model IDs; with an omp launcher it suggests matching model IDs from `omp models`.
 
 Everyone runs setup once for themselves, even in a repo that has project settings. Your launcher and models depend on your machine. After that, the repo's project and local settings apply on top.
 
@@ -53,6 +53,8 @@ Without a scope flag, xwf asks. When you save to the project file, xwf offers to
 
 Models can be short names like `sonnet` or full ids like `anthropic/claude-sonnet-5-5`. **Inside omp, use full ids** (`omp models anthropic` lists them).
 
+For native Codex subagents, use IDs available in your session, such as `gpt-6-luna`. The short defaults map to Codex model families: `haiku` → Luna, `sonnet` → Sol, `opus` → Astra. xwf picks the first available version listed for that tier in [the launcher reference](../core/reference/difficulty.md). An unavailable explicit model ID is reported rather than replaced.
+
 ### Models and task levels
 
 `/xwf-plan` gives every task a level, and `/xwf-run` starts that task's subagent on the matching model. If a task fails review twice at one level, it moves up to the next one. Two failures on HIGH mark the task as blocked.
@@ -61,11 +63,11 @@ Inside omp, `/xwf-run` writes three agent files (`.omp/agents/xwf-low.md`, `xwf-
 
 ### Launcher
 
-| Value | Inside omp | Anywhere else |
-|---|---|---|
-| `auto` | omp's task tool. Subagents show up in the Agent Hub (Alt+A) | `omp -p` if omp is installed, otherwise Claude Code's subagent tool |
-| `omp` | omp's task tool only | same as `auto` |
-| `headless` | `omp -p` only. No Agent Hub entry, output goes to a log file | same as `auto` |
+| Value | Inside omp | Inside Codex | Elsewhere |
+|---|---|---|---|
+| `auto` | omp's task tool (Agent Hub, Alt+A) | Native Codex subagents | `omp -p` if installed, otherwise the host's subagent tool |
+| `omp` | omp's task tool only | Same as `auto` | Same as `auto` |
+| `headless` | `omp -p` if installed, otherwise omp's task tool | `omp -p` if installed, otherwise native Codex subagents | `omp -p` if installed, otherwise the host's subagent tool |
 
 `omp -p` subagents run in the background with one session per task, so review findings can go back to the same subagent. You won't see them in a terminal pane, only in their log files.
 

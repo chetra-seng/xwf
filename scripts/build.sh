@@ -67,8 +67,10 @@ build() {
     cp -R "$core/." "$dir/"
     write_skill "$dir/SKILL.md" "$sname" "$desc" "$hint" 0 "$title" \
       'xwf home: the directory this SKILL.md was loaded from. Every xwf path (`CORE.md`, `stages/`, `reference/`, `templates/`, `scripts/`) is relative to it.' \
-      'Command form: `/xwf-<command>` (status: `/xwf`); in omp, `/skill:xwf-<command>` (status: `/skill:xwf`).' \
+      'Command form: in Codex, `$xwf-<command>` (status: `$xwf`); if the skill picker shows an `xwf:` prefix, use `$xwf:xwf-<command>` (status: `$xwf:xwf`). In omp, `/skill:xwf-<command>` (status: `/skill:xwf`); otherwise, `/xwf-<command>` (status: `/xwf`).' \
       "$stage"
+    mkdir -p "$dir/agents"
+    printf 'policy:\n  allow_implicit_invocation: false\n' > "$dir/agents/openai.yaml"
 
     dir="$out/skills/$cmd"
     mkdir -p "$dir"
