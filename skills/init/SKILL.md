@@ -1,6 +1,7 @@
 ---
 name: init
 description: "xwf: set up the spec-first feature workflow in this repo (tracker mode and ignore rules). Manual only; use only when the user invokes it."
+argument-hint: "[track | ignore-local | ignore-team]"
 disable-model-invocation: true
 metadata:
   internal: true

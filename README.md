@@ -75,7 +75,7 @@ The table uses the `/xwf-feature` form. With the Claude Code plugin it's `/xwf:f
 |---|---|
 | `/xwf` | Shows where each open feature is and suggests the next step |
 | `/xwf-setup` | First-run setup |
-| `/xwf-init` | Decides how git treats tracker files: track them, ignore them just for you, or ignore them for the team (see [Tracker files](#tracker-files)) |
+| `/xwf-init [track \| ignore-local \| ignore-team]` | Decides how git treats tracker files. Leave the value off and it asks you (see [Tracker files](#tracker-files-and-xwf-init)) |
 | `/xwf-feature <request>` | Creates the branch and worktree, saves your request as `REQUEST.md`, interviews you, writes `SPEC.md`. Takes request text or a path to a `REQUEST.md` file |
 | `/xwf-plan` | Turns the approved spec into `TASKS.md` |
 | `/xwf-run [--auto] [--parallel]` | Runs the tasks through subagents and reviews each one |
@@ -94,6 +94,23 @@ You can start several features at once with `/xwf-feature` or `/xwf-auto`. Quote
 xwf shows you the list with a slug for each and checks it with you first. Then it goes through them one at a time, and each feature gets its own branch, worktree, interview, and spec approval. Text without quotes always counts as a single request.
 
 `/xwf-auto` collects all the spec approvals up front, then plans, runs, and finishes each feature in turn. After the last approval, the only thing it stops for is `/xwf-finish`, which always asks before it merges or deletes anything. If one feature gets blocked, the rest keep going. You can skip spec approval with `--no-gate`, but save that for small, obvious changes.
+
+## Tracker files and `/xwf-init`
+
+Each feature keeps `REQUEST.md` (your request, word for word), `SPEC.md`, `TASKS.md`, and `PROGRESS.md` in `.workflow/<slug>/` inside its worktree. `/xwf-init` decides how git treats them. Pass one of these values, or leave it off and xwf asks you:
+
+| Value | What it means |
+|---|---|
+| `track` | The tracker files are committed on the feature branch along with the work, so your team can see the spec and the task list. xwf commits an empty `.workflow/.gitkeep` to set this up |
+| `ignore-local` | Git ignores them only on your machine. xwf adds `.workflow/` to `.git/info/exclude` (shared by all your worktrees) and commits nothing |
+| `ignore-team` | Git ignores them for everyone. xwf adds `.workflow/` to `.gitignore` and commits that change |
+
+```text
+/xwf-init track
+/xwf-init ignore-local
+```
+
+You don't have to run it yourself: the first command that needs tracker files runs `/xwf-init` for you and asks. It only has to be settled once per repo. After that, `/xwf-init` just tells you which mode you're in, and it won't switch modes for you. If your ignore rules already ignore a root-level `REQUEST.md`, say from a global gitignore, xwf keeps the tracker files untracked at the worktree root and the value has no effect.
 
 ## Configuration
 
@@ -114,18 +131,6 @@ For every setting and what it does, see [docs/configuration.md](docs/configurati
 - **Worktrees in Claude Code** live outside your session's directory. Run `/add-dir <worktree>` so edits there don't prompt for permission.
 - **New worktrees only have tracked files.** xwf offers to install dependencies and copy ignored files like `.env` before the first test run.
 - **Parallel features** can clash over dev server ports or test databases. xwf warns you when it spots this, but it won't touch your config.
-
-## Tracker files
-
-Each feature keeps `REQUEST.md` (your request, word for word), `SPEC.md`, `TASKS.md`, and `PROGRESS.md` in `.workflow/<slug>/` inside its worktree. `/xwf-init` asks how git should treat them:
-
-| Option | What it does |
-|---|---|
-| Track in git | Commits `.workflow/.gitkeep`. Tracker files are committed on the feature branch along with the work |
-| Ignore just for me | Adds `.workflow/` to `.git/info/exclude` (shared by all worktrees). Commits nothing |
-| Ignore for the team | Adds `.workflow/` to `.gitignore` and commits it |
-
-If your ignore rules already ignore a root-level `REQUEST.md`, xwf keeps tracker files untracked at the worktree root and doesn't ask. Run `/xwf-init` again at any time to see the current mode.
 
 ## Contributing
 

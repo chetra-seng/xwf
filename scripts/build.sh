@@ -10,7 +10,7 @@ core="$root/core"
 
 # cmd|stage|description|argument-hint  (argument-hint is last: it may contain '|')
 commands='xwf|status|xwf spec-first feature workflow: show feature status and the next step, or route a request or command. Manual only; use only when the user invokes it.|[request | <command> [args]]
-init|init|xwf: set up the spec-first feature workflow in this repo (tracker mode and ignore rules). Manual only; use only when the user invokes it.|
+init|init|xwf: set up the spec-first feature workflow in this repo (tracker mode and ignore rules). Manual only; use only when the user invokes it.|[track | ignore-local | ignore-team]
 feature|feature|xwf: start one or more features from requests, each in its own worktree and branch, interview, write SPEC.md for approval. Manual only; use only when the user invokes it.|<request> or path to REQUEST.md; several: quote each request or pass several paths
 plan|plan|xwf: split an approved SPEC.md into TASKS.md with files, verify commands and difficulty levels. Manual only; use only when the user invokes it.|[slug]
 run|run|xwf: execute planned tasks with tiered subagents and per-task review, sequentially or in parallel. Manual only; use only when the user invokes it.|[--auto] [--parallel] [slug]
