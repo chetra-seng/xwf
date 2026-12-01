@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.6.0](https://github.com/chetra-seng/xwf/compare/v0.5.1...v0.6.0) (2026-12-01)
+
+
+### Features
+
+* accept a mode value in xwf init ([5edab95](https://github.com/chetra-seng/xwf/commit/5edab95890e3d5939fa5f64d1b9cd6bbd3b8c82b))
+
 ## [0.5.1](https://github.com/chetra-seng/xwf/compare/v0.5.0...v0.5.1) (2026-12-01)
 
 
