@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.5.1](https://github.com/chetra-seng/xwf/compare/v0.5.0...v0.5.1) (2026-12-01)
+
+
+### Bug Fixes
+
+* give omp plugin installs xwf-prefixed skills and a versioned catalog ([6df595e](https://github.com/chetra-seng/xwf/commit/6df595e2cc4e8a8a5fc471ed7ce0a7bfd73153fe))
+
 ## [0.5.0](https://github.com/chetra-seng/xwf/compare/v0.4.0...v0.5.0) (2026-12-01)
 
 

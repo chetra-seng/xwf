@@ -10,7 +10,7 @@
       "name": "xwf",
       "source": "./",
       "skills": "./standalone",
-      "version": "0.5.0",
+      "version": "0.5.1",
       "description": "Spec-first feature workflow: interview, SPEC.md approval, TASKS.md, tiered subagent execution with per-task review, worktree per feature, finish."
     }
   ]
