@@ -67,7 +67,7 @@ build() {
     cp -R "$core/." "$dir/"
     write_skill "$dir/SKILL.md" "$sname" "$desc" "$hint" 0 "$title" \
       'xwf home: the directory this SKILL.md was loaded from. Every xwf path (`CORE.md`, `stages/`, `reference/`, `templates/`, `scripts/`) is relative to it.' \
-      'Command form: `/xwf-<command>` (status: `/xwf`).' \
+      'Command form: `/xwf-<command>` (status: `/xwf`); in omp, `/skill:xwf-<command>` (status: `/skill:xwf`).' \
       "$stage"
 
     dir="$out/skills/$cmd"

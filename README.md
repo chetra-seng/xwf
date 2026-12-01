@@ -1,6 +1,6 @@
 # xwf
 
-xwf makes your coding agent agree on a spec with you before it writes any code. It ships as a set of [Agent Skills](https://agentskills.io) and is built for Claude Code and omp. Other harnesses that support Agent Skills, such as Codex, Cursor, and OpenCode, can load it too, but support there is experimental for now (see below).
+xwf makes your coding agent agree on a spec with you before it writes any code. It's a set of [Agent Skills](https://agentskills.io), built for Claude Code and omp. Codex, Cursor, OpenCode, and other harnesses that support Agent Skills can load it too, but I haven't tested those yet, so treat them as experimental.
 
 Here's how a feature goes:
 
@@ -13,37 +13,63 @@ Every feature gets its own branch (`xwf/<base>/<slug>`, where `<base>` is the br
 
 ## Install
 
-**Claude Code**
+### Claude Code
 
 ```text
 /plugin marketplace add chetra-seng/xwf
 /plugin install xwf@xwf
 ```
 
-Plugin commands are namespaced: `/xwf:feature`, `/xwf:run`, and so on.
+Plugin commands are namespaced, so you'll type `/xwf:feature`, `/xwf:run`, and so on.
 
-**Codex, Cursor, OpenCode, and others** (experimental, needs Node.js 22.20+)
+### omp
+
+```sh
+omp plugin marketplace add chetra-seng/xwf
+omp plugin install xwf@xwf
+```
+
+You can do the same from inside a session with `/marketplace add chetra-seng/xwf` and `/marketplace install xwf@xwf`, then run `/reload-plugins` so it shows up. In omp the commands are `/skill:xwf-feature`, `/skill:xwf-run`, and so on.
+
+When a new version comes out, refresh the catalog and upgrade:
+
+```sh
+omp plugin marketplace update xwf
+omp plugin upgrade xwf@xwf
+```
+
+### Codex, Cursor, OpenCode, and others (experimental)
+
+You'll need Node.js 22.20 or newer.
 
 ```sh
 npx skills add chetra-seng/xwf
 ```
 
-Commands are `/xwf-feature`, `/xwf-run`, and so on. Add `-g` to install for your user instead of the current project.
+Commands are `/xwf-feature`, `/xwf-run`, and so on. Add `-g` to install for your user instead of just this project.
 
-These harnesses aren't tested yet. `/xwf-run` needs a subagent tool, and without omp installed it can't pick a model per level, so every task runs on the default model. The suggested models (`haiku`, `sonnet`, `opus`) are Claude names, so type your harness's model ids in `/xwf-setup`.
+Expect some rough edges here. `/xwf-run` needs a subagent tool, and unless omp is installed, every task runs on your harness's default model instead of one picked for its difficulty. The models setup suggests (`haiku`, `sonnet`, `opus`) are Claude's, so type in your own model ids when it asks.
 
-**omp, or if you'd rather update with `git pull`**
+### Manual install
+
+If you'd rather update with `git pull`, clone the repo and link the skills yourself:
 
 ```sh
 git clone https://github.com/chetra-seng/xwf.git && cd xwf
 mkdir -p ~/.agents/skills && for s in standalone/*/; do ln -sfn "$PWD/$s" ~/.agents/skills/"$(basename "$s")"; done
 ```
 
-For Claude Code, use `~/.claude/skills` instead. In omp the commands are `/skill:xwf-feature` and so on. Start a new session afterwards so the skills get picked up.
+For Claude Code, link them into `~/.claude/skills` instead. In omp the commands are `/skill:xwf-feature` and so on. Start a new session afterwards so the skills get picked up.
 
-**Then run `/xwf-setup` once.** It asks about each setting and suggests a default. The other commands won't run until you've done this.
+Stick to one install method. If you link the skills and also install the plugin, you can end up with every command listed twice.
+
+### First run
+
+Run `/xwf-setup` once before anything else. It walks you through each setting and suggests a default for each. The other commands won't run until you've done this.
 
 ## Commands
+
+The table uses the `/xwf-feature` form. With the Claude Code plugin it's `/xwf:feature`, and in omp it's `/skill:xwf-feature`.
 
 | Command | What it does |
 |---|---|
@@ -58,16 +84,16 @@ For Claude Code, use `~/.claude/skills` instead. In omp the commands are `/skill
 | `/xwf-auto <request>` | Does all of the above in one go. Takes several requests the same way as `/xwf-feature` |
 | `/xwf-config` | Shows or changes settings |
 
-To start several features at once, quote each request or pass several `REQUEST.md` paths. This works for `/xwf-feature` and `/xwf-auto`:
+You can start several features at once with `/xwf-feature` or `/xwf-auto`. Quote each request, or pass several `REQUEST.md` paths:
 
 ```text
 /xwf-feature "add CSV export to reports" "dark mode toggle in settings"
 /xwf-feature docs/requests/export.md docs/requests/dark-mode.md
 ```
 
-xwf confirms the list and a slug for each, then takes the features one at a time. Each one gets its own branch, worktree, interview, and spec approval. Unquoted text is always treated as one request. `/xwf-auto` asks for every spec approval first, then plans, runs, and finishes the features one after another; a blocked feature doesn't stop the rest.
+xwf shows you the list with a slug for each and checks it with you first. Then it goes through them one at a time, and each feature gets its own branch, worktree, interview, and spec approval. Text without quotes always counts as a single request.
 
-`/xwf-auto` still stops for you to approve each spec, unless you pass `--no-gate` (save that for small, obvious changes). `/xwf-finish` always asks before it merges or deletes anything.
+`/xwf-auto` collects all the spec approvals up front, then plans, runs, and finishes each feature in turn. After the last approval, the only thing it stops for is `/xwf-finish`, which always asks before it merges or deletes anything. If one feature gets blocked, the rest keep going. You can skip spec approval with `--no-gate`, but save that for small, obvious changes.
 
 ## Configuration
 

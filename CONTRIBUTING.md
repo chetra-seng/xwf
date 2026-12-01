@@ -14,7 +14,8 @@ core/
   templates/     SPEC.md, TASKS.md, PROGRESS.md
   scripts/       resolve.sh, settings.sh and omp-agents.sh
 skills/          generated: Claude Code plugin wrappers
-standalone/      generated: self-contained skills for npx skills and symlinks
+standalone/      generated: self-contained skills for npx skills, symlinks and the omp plugin
+.omp-plugin/     omp marketplace catalog; points omp at standalone/
 scripts/build.sh regenerates skills/ and standalone/
 tests/           shell tests
 ```

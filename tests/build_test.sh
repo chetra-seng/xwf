@@ -70,10 +70,15 @@ done < <(find core -name '*.md' -print0 | sort -z \
 
 # manifests parse
 bad=""
-for f in .claude-plugin/plugin.json .claude-plugin/marketplace.json skills.sh.json; do
+for f in .claude-plugin/plugin.json .claude-plugin/marketplace.json .omp-plugin/marketplace.json skills.sh.json; do
   jq -e . "$f" >/dev/null 2>&1 || bad+="$f"$'\n'
 done
 [[ -z "$bad" ]] && pass "manifests parse" || fail "manifests parse" "$bad"
+
+# omp catalog version matches the plugin version (release-please bumps both)
+want=$(jq -r .version .claude-plugin/plugin.json)
+got=$(jq -r '.plugins[] | select(.name == "xwf") | .version' .omp-plugin/marketplace.json)
+[[ "$got" == "$want" ]] && pass "omp catalog version" || fail "omp catalog version ($got, plugin.json $want)"
 
 # claude plugin validate
 if command -v claude >/dev/null 2>&1; then
