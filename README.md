@@ -1,6 +1,6 @@
 # xwf
 
-xwf makes your coding agent agree on a spec with you before it writes any code. It ships as a set of [Agent Skills](https://agentskills.io), so it runs in Claude Code, omp, Codex, Cursor, and other harnesses that support them.
+xwf makes your coding agent agree on a spec with you before it writes any code. It ships as a set of [Agent Skills](https://agentskills.io) and is built for Claude Code and omp. Other harnesses that support Agent Skills, such as Codex, Cursor, and OpenCode, can load it too, but support there is experimental for now (see below).
 
 Here's how a feature goes:
 
@@ -22,13 +22,15 @@ Every feature gets its own branch (`xwf/<base>/<slug>`, where `<base>` is the br
 
 Plugin commands are namespaced: `/xwf:feature`, `/xwf:run`, and so on.
 
-**Codex, Cursor, OpenCode, and others** (needs Node.js 22.20+)
+**Codex, Cursor, OpenCode, and others** (experimental, needs Node.js 22.20+)
 
 ```sh
 npx skills add chetra-seng/xwf
 ```
 
 Commands are `/xwf-feature`, `/xwf-run`, and so on. Add `-g` to install for your user instead of the current project.
+
+These harnesses aren't tested yet. `/xwf-run` needs a subagent tool, and without omp installed it can't pick a model per level, so every task runs on the default model. The suggested models (`haiku`, `sonnet`, `opus`) are Claude names, so type your harness's model ids in `/xwf-setup`.
 
 **omp, or if you'd rather update with `git pull`**
 

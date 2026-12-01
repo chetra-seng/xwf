@@ -27,7 +27,7 @@ Launchers:
    - Finished when the process exits; its report is `$sdir/out.log`.
    - Send findings to the same subagent: write them to `$sdir/findings.md`; run `omp -p --continue --model <tier> --cwd "<tree>" --session-dir "$sdir" < "$sdir/findings.md" > "$sdir/out.log" 2>&1`.
    - Escalation: new `sdir` with the new tier. Delete each `sdir` once its task is `done` or `blocked`.
-3. Claude Code subagent tool (omp not installed): set its `model` parameter to the tier model name. The brief's Working directory tells the subagent where to run.
+3. Claude Code subagent tool (omp not installed): set its `model` parameter to the tier model's short name (`haiku`, `sonnet` or `opus`). A full id maps to the family it names (e.g. `anthropic/claude-sonnet-5-5` -> `sonnet`). A non-Claude id -> use the default model and note it as in 4. The brief's Working directory tells the subagent where to run.
 4. None can select models: use the default model and note it in the task's PROGRESS.md Note.
 
 Record the launcher and model in the task's PROGRESS.md Model column (e.g. `omp-task/sonnet`, `omp-cli/sonnet`).
