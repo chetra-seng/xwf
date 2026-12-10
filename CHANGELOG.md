@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.7.0](https://github.com/chetra-seng/xwf/compare/v0.6.0...v0.7.0) (2026-12-10)
+
+
+### ⚠ BREAKING CHANGES
+
+* xwf feature no longer creates the branch and worktree; they appear on the feature's first xwf run.
+* existing xwf/<base>/<slug> and xwf/<slug> branches have no base record; xwf stops once and offers to record each base with git config. Branch names stay the same.
+
+### Features
+
+* configurable feature branch prefix ([430ed74](https://github.com/chetra-seng/xwf/commit/430ed74185a09e2692a3e839380d2c4e333f8670))
+* create feature branch and worktree on first xwf run ([39b1196](https://github.com/chetra-seng/xwf/commit/39b11962cb1975b10c5ca647142bdc5bd4cf5938))
+* support native Codex subagents ([b9a37ee](https://github.com/chetra-seng/xwf/commit/b9a37ee0415488ad1b9ff3595a9716e3c4b3a51e))
+
 ## [0.6.0](https://github.com/chetra-seng/xwf/compare/v0.5.1...v0.6.0) (2026-12-01)
 
 
