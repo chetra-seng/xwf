@@ -41,9 +41,10 @@ Without a scope flag, xwf asks. When you save to the project file, xwf offers to
 
 | Key | Default | Scopes | What it does |
 |---|---|---|---|
-| `lowModel` | `haiku` | all | Model for LOW (easy) tasks |
-| `midModel` | `sonnet` | all | Model for MID tasks |
-| `highModel` | `opus` | all | Model for HIGH (hard) tasks |
+| `choreModel` | `haiku` | all | Model for CHORE tasks and for reading long test, build and install output, optionally with `:<effort>`. Point it at your cheapest model |
+| `lowModel` | `haiku` | all | Model for LOW (easy) tasks, optionally with `:<effort>` |
+| `midModel` | `sonnet` | all | Model for MID tasks, optionally with `:<effort>` |
+| `highModel` | `opus` | all | Model for HIGH (hard) tasks, optionally with `:<effort>` |
 | `launcher` | `auto` | all | How subagents start (see below) |
 | `tuios` | `auto` | all | `auto` runs each feature in its own tuios session when tuios is installed; `off` runs them in your current session (see below) |
 | `autoPr` | `false` | all | `true` makes `/xwf-finish` open a pull request with `gh` instead of merging locally (see below) |
@@ -57,11 +58,24 @@ Models can be short names like `sonnet` or full IDs like `anthropic/claude-sonne
 
 For native Codex subagents, use IDs available in your session, such as `gpt-6-luna`. The short defaults map to Codex model families: `haiku` → Luna, `sonnet` → Sol, `opus` → Astra. xwf picks the first available version listed for that tier in [the launcher reference](../core/reference/difficulty.md). An unavailable explicit model ID is reported rather than replaced.
 
+### Effort
+
+Add `:<effort>` to a model to set how hard its subagents think: `minimal`, `low`, `medium`, `high`, `xhigh` or `max`.
+
+```text
+/xwf-config choreModel haiku:low --user
+/xwf-config highModel anthropic/claude-opus-5-5:xhigh --user
+```
+
+Without a suffix, xwf passes no effort and the launcher uses its own default. Each launcher gets the effort its own way: omp's task tool through the agent file's `thinking-level`, `omp -p` through `--thinking`, Codex through `reasoning_effort`, and Claude Code through the Agent tool's `effort`. A launcher or model that can't take the level runs without it and xwf notes that in `PROGRESS.md`. In Codex, an effort the model rejects stops the launch so you can pick another.
+
 ### Models and task levels
 
-`/xwf-plan` gives every task a level, and `/xwf-run` starts that task's subagent on the matching model. If a task fails review twice at one level, it moves up to the next one. Two failures on HIGH mark the task as blocked.
+`/xwf-plan` gives every task a level, and `/xwf-run` starts that task's subagent on the matching model. If a task fails review twice at one level, it moves up to the next one (CHORE → LOW → MID → HIGH). Two failures on HIGH mark the task as blocked.
 
-Inside omp, `/xwf-run` writes three agent files (`.omp/agents/xwf-low.md`, `xwf-mid.md`, `xwf-high.md`), each pinned to its level's model. That way you don't need to touch your omp config. They're added to `.git/info/exclude` so they never show up in `git status`, and they're rewritten whenever a model setting changes, so don't edit them by hand.
+CHORE is for mundane work with no design or code logic: typo and doc fixes, version and dependency bumps, formatter or lint autofixes, regenerating generated files, moving files. The CHORE model also reads long command output so your main model doesn't have to: when a review Verify, the dependency install in a new worktree, or the full test suite in `/xwf-finish` prints more than 40 lines, xwf saves it to a log and a CHORE subagent reports the failures, quoted verbatim. The command's exit code still decides pass or fail.
+
+Inside omp, `/xwf-run` writes four agent files (`.omp/agents/xwf-chore.md`, `xwf-low.md`, `xwf-mid.md`, `xwf-high.md`), each pinned to its level's model and effort. That way you don't need to touch your omp config. They're added to `.git/info/exclude` so they never show up in `git status`, and they're rewritten whenever a model setting changes, so don't edit them by hand.
 
 ### Launcher
 

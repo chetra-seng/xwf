@@ -15,12 +15,12 @@ All steps run in `worktree` unless stated otherwise.
 
 ## Steps
 
-1. Run the project's full test suite once (command from the manifest, README, or CI config).
+1. Run the project's full test suite once (command from the manifest, README, or CI config); judge its output per `reference/difficulty.md`, "Output checks".
 2. Failures -> report them; propose fix tasks (rows per `stages/plan.md`); after user confirmation append them to `TASKS.md` and as `todo` rows to `PROGRESS.md` (`reference/progress.md`). Stop; name `xwf run <slug>`.
 3. Take the merge lock (`reference/worktrees.md`, "Merge lock"). From here on, release it whenever finish ends, success or not.
 4. Refresh the base branch (`reference/worktrees.md`, "Refresh the base branch") for `feature_base`.
 5. `git rebase <feature_base>`. Conflicts: resolve only mechanical ones (e.g. regenerate a lockfile with the package manager); otherwise `git rebase --abort`, release the lock, report the conflicting files, ask the user. The branch was pushed before (`git rev-parse --abbrev-ref <feature_branch>@{upstream}` succeeds) -> skip the rebase: never rewrite pushed commits.
-6. HEAD changed in step 5 -> rerun the full suite. Failures -> fix tasks as in step 2, release the lock, stop.
+6. HEAD changed in step 5 -> rerun the full suite ("Output checks" as in step 1). Failures -> fix tasks as in step 2, release the lock, stop.
 7. Choose how the feature lands:
    - `auto_pr=true` -> open a pull request ("Pull request" below) without asking; the setting is the user's yes.
    - Otherwise ask before merging. Name the target (`merge into <feature_base>`), show `git log --oneline <feature_base>..<feature_branch>` and the method:

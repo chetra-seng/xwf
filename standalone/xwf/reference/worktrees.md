@@ -27,7 +27,7 @@ A prefix ends with `/` (the slug is the branch's last path component) and does n
 
 A new worktree has only tracked files: no `node_modules`, build output, `.env`.
 
-1. Before the first Verify in a worktree, run the project's install/bootstrap command (from the manifest, README or CI config). Ask first unless `--auto`.
+1. Before the first Verify in a worktree, run the project's install/bootstrap command (from the manifest, README or CI config); judge its output per `reference/difficulty.md`, "Output checks". Ask first unless `--auto`.
 2. Ignored local config the tests need (`.env`, `local.properties`, ...): list the ignored config files in the main checkout (`git -C <main_root> status --ignored --short`, leaving out dependency and build directories), ask before copying them in. Never copy without a yes.
 
 ## Shared resources

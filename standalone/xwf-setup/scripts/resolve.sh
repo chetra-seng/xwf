@@ -19,10 +19,11 @@ fi
 # Settings from the user, project and local settings files (scripts/settings.sh).
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 settings=$(cd "$root" && bash "$here/settings.sh" show) || { printf '%s\n' "$settings"; exit 2; }
-launcher="" low_model="" mid_model="" high_model="" tuios="" auto_pr="" worktree_root="" base_branch="" branch_prefix="" setup_version="" project_ignored=""
+launcher="" chore_model="" low_model="" mid_model="" high_model="" tuios="" auto_pr="" worktree_root="" base_branch="" branch_prefix="" setup_version="" project_ignored=""
 while IFS=$'\t' read -r key scope value; do
   case "$key" in
     launcher) launcher=$value ;;
+    choreModel) chore_model=$value ;;
     lowModel) low_model=$value ;;
     midModel) mid_model=$value ;;
     highModel) high_model=$value ;;
@@ -51,6 +52,15 @@ if [[ "$branch_prefix" != */ || "$branch_prefix" == xwf-task/* ]] || ! git check
   echo "error=invalid-branch-prefix"
   exit 2
 fi
+# Model settings are <model>[:<effort>]; a trailing effort level is split off. No suffix: empty effort.
+chore_effort="" low_effort="" mid_effort="" high_effort=""
+for level in chore low mid high; do
+  model_var=${level}_model
+  if [[ "${!model_var}" =~ ^(.+):(minimal|low|medium|high|xhigh|max)$ ]]; then
+    printf -v "$model_var" '%s' "${BASH_REMATCH[1]}"
+    printf -v "${level}_effort" '%s' "${BASH_REMATCH[2]}"
+  fi
+done
 # First-run setup marker in the user file: setupVersion must be an integer >= 1.
 setup=no
 if [[ "$setup_version" =~ ^[0-9]+$ && ! "$setup_version" =~ ^0+$ ]]; then
@@ -166,9 +176,9 @@ else
   dir=$root/.workflow
 fi
 
-printf 'root=%s\nmain_root=%s\ndefault_branch=%s\nbase_branch=%s\nbranch_prefix=%s\nbranch=%s\nlayout=%s\nmode=%s\nignore_source=%s\nfeatures=%s\nlegacy_branches=%s\nlauncher=%s\nlow_model=%s\nmid_model=%s\nhigh_model=%s\ntuios=%s\nauto_pr=%s\nsetup=%s\nproject_ignored=%s\n' \
+printf 'root=%s\nmain_root=%s\ndefault_branch=%s\nbase_branch=%s\nbranch_prefix=%s\nbranch=%s\nlayout=%s\nmode=%s\nignore_source=%s\nfeatures=%s\nlegacy_branches=%s\nlauncher=%s\nchore_model=%s\nlow_model=%s\nmid_model=%s\nhigh_model=%s\nchore_effort=%s\nlow_effort=%s\nmid_effort=%s\nhigh_effort=%s\ntuios=%s\nauto_pr=%s\nsetup=%s\nproject_ignored=%s\n' \
   "$root" "$main_root" "$default_branch" "$base_branch" "$branch_prefix" "$branch" "$layout" "$mode" "$ignore_source" "$features" \
-  "$legacy_branches" "$launcher" "$low_model" "$mid_model" "$high_model" "$tuios" "$auto_pr" "$setup" "$project_ignored"
+  "$legacy_branches" "$launcher" "$chore_model" "$low_model" "$mid_model" "$high_model" "$chore_effort" "$low_effort" "$mid_effort" "$high_effort" "$tuios" "$auto_pr" "$setup" "$project_ignored"
 
 if [[ -z "$slug" ]]; then
   printf 'dir=%s\n' "$dir"

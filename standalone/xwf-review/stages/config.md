@@ -15,9 +15,10 @@ Precedence: `local` > `project` > `user` > default.
 | Key | Values | Default | Scopes | Effect |
 |---|---|---|---|---|
 | `launcher` | `auto`, `omp`, `headless` | `auto` | all | Subagent launcher (`reference/difficulty.md`). `auto`: native agents in Codex or omp, otherwise `omp -p` if installed, then the host's tool. `omp`: omp task tool inside omp. `headless`: prefer `omp -p`. |
-| `lowModel` | model name or `provider/model-id` | `haiku` | all | Model for LOW tasks |
-| `midModel` | same | `sonnet` | all | Model for MID tasks |
-| `highModel` | same | `opus` | all | Model for HIGH tasks |
+| `choreModel` | model name or `provider/model-id`, optionally `:<effort>` (`minimal`, `low`, `medium`, `high`, `xhigh`, `max`) | `haiku` | all | Model and effort for CHORE tasks and for reading long test, build and install output; use the cheapest model. No effort suffix: the launcher's default effort |
+| `lowModel` | same | `haiku` | all | Model and effort for LOW tasks |
+| `midModel` | same | `sonnet` | all | Model and effort for MID tasks |
+| `highModel` | same | `opus` | all | Model and effort for HIGH tasks |
 | `tuios` | `auto`, `off` | `auto` | all | `auto`: `xwf run` starts each feature in its own tuios session when `tuios` is installed (`stages/run.md`, "Dispatch"). `off`: features run in the current session |
 | `autoPr` | `true`, `false` | `false` | all | `true`: `xwf finish` pushes the feature branch and opens a pull request with `gh` instead of merging locally, without asking; `xwf run` continues into finish once every task is `done`. Needs the GitHub CLI (`gh`) |
 | `baseBranch` | branch name | unset: the branch you are on | all | Branch new features start from and `xwf finish` merges back into. Existing features keep the base recorded when their branch was created |
@@ -37,7 +38,7 @@ Users may type a key in any case, with or without an `xwf.` prefix (`launcher`, 
    - `<key> <value>` given -> that change.
    - `<key> --unset` given -> remove it in the chosen scope.
    - No arguments -> ask which keys to change and their new values, offering the values in the table above (current value marked). Nothing to change -> stop.
-   - Models: offer a pick list for the effective launcher, with the current value marked. Native Codex: use its model catalog if available, with tier suggestions from `reference/difficulty.md`. omp: group the chat models from `omp models` by provider, using exact `provider/model-id`. Otherwise offer `haiku`, `sonnet`, `opus`. In all cases accept model IDs the user types. Ask per level (LOW, MID, HIGH); a level left alone keeps its value.
+   - Models: offer a pick list for the effective launcher, with the current value marked. Native Codex: use its model catalog if available, with tier suggestions from `reference/difficulty.md`. omp: group the chat models from `omp models` by provider, using exact `provider/model-id`. Otherwise offer `haiku`, `sonnet`, `opus`. In all cases accept model IDs the user types. Then offer an effort for that model: none (default; the launcher decides) or a level it supports; save `<model>:<effort>`. Ask per level (CHORE, LOW, MID, HIGH); a level left alone keeps its value.
 4. Check before writing (`settings.sh` refuses invalid values itself):
    - Models: inside omp, xwf needs an exact `provider/model-id` for its project agents (`reference/difficulty.md`); suggest the exact id for a short name; keep what the user chooses.
    - `worktreeRoot`: warn if the directory does not exist.
@@ -52,6 +53,6 @@ Users may type a key in any case, with or without an `xwf.` prefix (`launcher`, 
    - `error=not-a-git-repo`: project and local need a repo; offer user.
 6. Higher scopes hide lower ones. When the key is also set in a higher-precedence scope (from step 2), say so and offer to unset it there.
 7. Project scope: the file is meant to be committed. Tell the user its path (`bash scripts/settings.sh path project`) and offer to commit it alone (`chore: xwf project settings`, or the repo's convention). Never commit without a yes.
-8. Inside a git repo, run `bash scripts/resolve.sh` and report the effective `launcher`, `low_model`, `mid_model`, `high_model`, `tuios`, `auto_pr`, `base_branch` (empty: the branch you are on), and `branch_prefix`.
+8. Inside a git repo, run `bash scripts/resolve.sh` and report the effective `launcher`, `chore_model`, `low_model`, `mid_model`, `high_model` (each with its `*_effort` when set), `tuios`, `auto_pr`, `base_branch` (empty: the branch you are on), and `branch_prefix`.
 
 Settings take effect at the next xwf command; nothing needs a restart.

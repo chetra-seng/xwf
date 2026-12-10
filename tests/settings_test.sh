@@ -56,7 +56,7 @@ run() { local rc=0; out=$(cd "$1" && "$settings" "${@:2}") || rc=$?; code=$rc; }
 tab=$'\t'
 
 new_repo; run "$repo" show
-check "show: defaults" "$out" 0 "$code" "launcher${tab}default${tab}auto" "lowModel${tab}default${tab}haiku" \
+check "show: defaults" "$out" 0 "$code" "launcher${tab}default${tab}auto" "choreModel${tab}default${tab}haiku" "lowModel${tab}default${tab}haiku" \
   "midModel${tab}default${tab}sonnet" "highModel${tab}default${tab}opus" "tuios${tab}default${tab}auto" \
   "autoPr${tab}default${tab}false" "worktreeRoot${tab}default${tab}" \
   "baseBranch${tab}default${tab}" "branchPrefix${tab}default${tab}xwf/" "setupVersion${tab}user${tab}"
@@ -123,6 +123,17 @@ run "$repo" set user launcher tmux
 check "invalid launcher" "$out" 2 "$code" "error=invalid-launcher"
 run "$repo" set user midModel "a b"
 check "model with a space" "$out" 2 "$code" "error=invalid-model"
+run "$repo" set user midModel ":high"
+check "effort without a model" "$out" 2 "$code" "error=invalid-model"
+run "$repo" set user midModel "sonnet:"
+check "model with a trailing colon" "$out" 2 "$code" "error=invalid-model"
+run "$repo" set user midModel "sonnet:high"
+check "model with effort" "$out" 0 "$code" "file=$HOME/.xwf/settings.json"
+ok "model with effort stored" jq -e '.midModel == "sonnet:high"' "$HOME/.xwf/settings.json"
+run "$repo" unset user midModel
+run "$repo" set user ChoreModel "cheap/model:low"
+ok "chore model stored" jq -e '.choreModel == "cheap/model:low"' "$HOME/.xwf/settings.json"
+run "$repo" unset user choreModel
 run "$repo" set user baseBranch xwf/main/x
 check "base branch inside xwf/" "$out" 2 "$code" "error=invalid-base-branch"
 run "$repo" set user baseBranch "bad..name"

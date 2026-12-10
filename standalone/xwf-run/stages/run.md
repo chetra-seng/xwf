@@ -75,7 +75,7 @@ For one feature, after "Start". Every command below runs inside `worktree`.
    - Subagent reported `TASK PROBLEM: ...` -> check it; confirmed -> `task` failure (step 7).
    - Check every acceptance criterion against the diff of the task's Files.
    - No file outside Files changed. Exception: a lockfile the package manager produced when its manifest is in Files (`reference/files.md`); it belongs to the task.
-   - Run the Verify command yourself, in the feature worktree (`--parallel`: in the task worktree).
+   - Run the Verify command yourself, in the feature worktree (`--parallel`: in the task worktree), and judge its output per `reference/difficulty.md`, "Output checks".
 6. Pass (sequential; `--parallel` integrates instead, see below):
    - Set `done`.
    - Commit: stage the task's Files by explicit path (plus its lockfile; plus `<dir>/TASKS.md` `<dir>/PROGRESS.md` in tracked mode); repo's commit convention; one commit per task. Only the orchestrator commits, one at a time.
@@ -83,7 +83,7 @@ For one feature, after "Start". Every command below runs inside `worktree`.
 7. Fail: classify it.
    - `agent` (implementation wrong or incomplete): Level attempts +1, Total attempts +1; findings in Note prefixed `<LEVEL> #<n>:` (e.g. `MID #2: ...`).
      - Level attempts < 2 -> findings to the same subagent (with the new Working directory if its task worktree was replaced); `in-progress`; back to step 5 when it exits.
-     - Level attempts = 2 -> escalate LOW -> MID -> HIGH: new subagent, new model, fresh brief with all prior findings. Update Model; Level attempts 0.
+     - Level attempts = 2 -> escalate CHORE -> LOW -> MID -> HIGH: new subagent, new model, fresh brief with all prior findings. Update Model; Level attempts 0.
      - 2 failures at HIGH -> `blocked`, reason in Note.
    - `task` (the task itself is wrong: Verify broken, wrong target or failing for reasons outside Files; a criterion contradicts the code, the spec or another criterion; needs a file not in Files (lockfile exception above); missing dependency on another task): `blocked` immediately, no attempt counted, no escalation. Note `task: <problem> -> <proposed TASKS.md row fix>`.
 8. On `blocked`:
@@ -109,7 +109,7 @@ Up to 4 tasks at once, each in its own task worktree. Use when tasks are indepen
    1. In the task worktree commit the task's Files (plus lockfile) by explicit path, repo convention.
    2. In the feature worktree: `git cherry-pick <sha>`.
       - Conflict -> `git cherry-pick --abort`; task -> `todo`, Note `integration conflict; rerun on current feature branch`; no attempt counted; remove task worktree and branch.
-   3. Rerun the task's Verify in the feature worktree.
+   3. Rerun the task's Verify in the feature worktree ("Output checks" as in step 5).
       - Fail -> `git reset --keep HEAD~1`; `agent` failure with findings `passes alone, fails on the feature branch: ...`; the retry starts from a new task worktree on the current tip.
    4. Pass -> `done`. Tracked mode: stage `<dir>/TASKS.md` `<dir>/PROGRESS.md`, `git commit --amend --no-edit` (local, unpublished). Note `commit <sha>`.
    5. Remove the task worktree (`git worktree remove <worktree>-<ID>`) and `git branch -D xwf-task/<slug>/<ID>`.
@@ -149,7 +149,7 @@ Run it and make it pass.
 - Do not touch REQUEST.md, SPEC.md, TASKS.md, PROGRESS.md, or anything under .workflow/.
 - No state-changing git commands: no commit, stage, checkout, stash, reset.
 - If the task itself is wrong (Verify broken, criteria contradict the code or each other, a needed file is not allowed, a missing prerequisite), stop and report `TASK PROBLEM: <what and why>`; do not work around it.
-- When done, report: the list of changed files, and the full output of the verify command.
+- When done, report: the list of changed files, and the verify command's exit code; on failure, its failing lines verbatim (at most 40 lines), never the full output.
 
 ## Prior findings
 <only on retry or escalation: findings from previous attempts; otherwise omit>

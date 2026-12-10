@@ -88,9 +88,12 @@ check "invalid slug" "$out" 2 "$code" "error=invalid-slug"
 
 new_repo; run "$repo"
 check "unset" "$out" 0 "$code" "root=$repo" "main_root=$repo" "default_branch=" "base_branch=" "branch_prefix=xwf/" "branch=main" "layout=workflow" "dir=$repo/.workflow" "mode=unset" "ignore_source=" "features=" "legacy_branches=" "project_ignored="
-expected_order=$'root\nmain_root\ndefault_branch\nbase_branch\nbranch_prefix\nbranch\nlayout\nmode\nignore_source\nfeatures\nlegacy_branches\nlauncher\nlow_model\nmid_model\nhigh_model\ntuios\nauto_pr\nsetup\nproject_ignored\ndir'
+expected_order=$'root\nmain_root\ndefault_branch\nbase_branch\nbranch_prefix\nbranch\nlayout\nmode\nignore_source\nfeatures\nlegacy_branches\nlauncher\nchore_model\nlow_model\nmid_model\nhigh_model\nchore_effort\nlow_effort\nmid_effort\nhigh_effort\ntuios\nauto_pr\nsetup\nproject_ignored\ndir'
 [[ "$(cut -d= -f1 <<<"$out")" == "$expected_order" ]] && echo "PASS key order exact" || { echo "FAIL key order exact"; failures=$((failures + 1)); }
-check "settings defaults" "$out" 0 "$code" "launcher=auto" "low_model=haiku" "mid_model=sonnet" "high_model=opus" "tuios=auto" "auto_pr=false" "setup=no"
+check "settings defaults" "$out" 0 "$code" "launcher=auto" "chore_model=haiku" "low_model=haiku" "mid_model=sonnet" "high_model=opus" "chore_effort=" "low_effort=" "mid_effort=" "high_effort=" "tuios=auto" "auto_pr=false" "setup=no"
+
+new_repo; put user '{"choreModel":"cheap/mini:minimal","lowModel":"haiku:low","midModel":"ollama/qwen3:8b","highModel":"anthropic/claude-opus-5-5:xhigh"}'; run "$repo"
+check "effort split from model" "$out" 0 "$code" "chore_model=cheap/mini" "chore_effort=minimal" "low_model=haiku" "low_effort=low" "mid_model=ollama/qwen3:8b" "mid_effort=" "high_model=anthropic/claude-opus-5-5" "high_effort=xhigh"
 
 new_repo; put project '{"tuios":"off","autoPr":true}'; run "$repo"
 check "tuios and autoPr from settings" "$out" 0 "$code" "tuios=off" "auto_pr=true"
@@ -136,7 +139,7 @@ new_repo; put project '["launcher"]'; run "$repo"
 check "settings file that is not an object" "$out" 2 "$code" "error=invalid-settings"
 
 new_repo; commit_init; run "$repo" my-feature
-expected_order=$'root\nmain_root\ndefault_branch\nbase_branch\nbranch_prefix\nbranch\nlayout\nmode\nignore_source\nfeatures\nlegacy_branches\nlauncher\nlow_model\nmid_model\nhigh_model\ntuios\nauto_pr\nsetup\nproject_ignored\ndir\nfeature_branch\nfeature_base\nfeature_branch_exists\nworktree\nworktree_exists'
+expected_order=$'root\nmain_root\ndefault_branch\nbase_branch\nbranch_prefix\nbranch\nlayout\nmode\nignore_source\nfeatures\nlegacy_branches\nlauncher\nchore_model\nlow_model\nmid_model\nhigh_model\nchore_effort\nlow_effort\nmid_effort\nhigh_effort\ntuios\nauto_pr\nsetup\nproject_ignored\ndir\nfeature_branch\nfeature_base\nfeature_branch_exists\nworktree\nworktree_exists'
 [[ "$(cut -d= -f1 <<<"$out")" == "$expected_order" ]] && echo "PASS key order exact with slug" || { echo "FAIL key order exact with slug"; failures=$((failures + 1)); }
 check "default branch from local main" "$out" 0 "$code" "default_branch=main"
 

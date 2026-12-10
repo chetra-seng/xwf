@@ -16,8 +16,8 @@ if ! command -v jq >/dev/null 2>&1; then
   exit 2
 fi
 
-keys=(launcher lowModel midModel highModel tuios autoPr worktreeRoot baseBranch branchPrefix)
-defaults='{"launcher":"auto","lowModel":"haiku","midModel":"sonnet","highModel":"opus","tuios":"auto","autoPr":false,"worktreeRoot":"","baseBranch":"","branchPrefix":"xwf/"}'
+keys=(launcher choreModel lowModel midModel highModel tuios autoPr worktreeRoot baseBranch branchPrefix)
+defaults='{"launcher":"auto","choreModel":"haiku","lowModel":"haiku","midModel":"sonnet","highModel":"opus","tuios":"auto","autoPr":false,"worktreeRoot":"","baseBranch":"","branchPrefix":"xwf/"}'
 
 main_root=""
 if git rev-parse --show-toplevel >/dev/null 2>&1; then
@@ -145,8 +145,9 @@ case "$cmd" in
     case "$key" in
       launcher)
         [[ "$value" =~ ^(auto|omp|headless)$ ]] || { echo "error=invalid-launcher"; exit 2; } ;;
-      lowModel | midModel | highModel)
-        [[ ! "$value" =~ [[:space:]] ]] || { echo "error=invalid-model"; exit 2; } ;;
+      choreModel | lowModel | midModel | highModel)
+        # <model>[:<effort>]: no whitespace, and a colon needs text on both sides.
+        [[ ! "$value" =~ [[:space:]] && "$value" != :* && "$value" != *: ]] || { echo "error=invalid-model"; exit 2; } ;;
       tuios)
         [[ "$value" =~ ^(auto|off)$ ]] || { echo "error=invalid-tuios"; exit 2; } ;;
       autoPr)

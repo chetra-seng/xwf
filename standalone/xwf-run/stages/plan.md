@@ -12,7 +12,7 @@ Plan creates no branch or worktree. A feature not run yet (`feature_branch_exist
 2. Split the spec into tasks. Fill `templates/TASKS.md` into `<dir>/TASKS.md`; remove the example row. Columns exactly: `| ID | Title | Level | Depends on | Files | Acceptance | Verify |`.
    - ID: `T1`, `T2`, ... in dependency order.
    - Size each task so one subagent can finish it in one pass.
-   - Level: per `reference/difficulty.md` (`LOW`, `MID`, `HIGH`). When unsure, pick the higher level.
+   - Level: per `reference/difficulty.md` (`CHORE`, `LOW`, `MID`, `HIGH`). When unsure, pick the higher level.
    - Depends on: comma-separated IDs, or `-`.
    - Files: every file the task may create or edit. A task that adds, removes or changes dependencies lists both the manifest and its lockfile (pairs in `reference/files.md`).
    - Acceptance: testable criteria, traceable to the numbered SPEC acceptance criteria.
