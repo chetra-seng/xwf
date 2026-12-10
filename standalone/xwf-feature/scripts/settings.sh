@@ -16,8 +16,8 @@ if ! command -v jq >/dev/null 2>&1; then
   exit 2
 fi
 
-keys=(launcher lowModel midModel highModel worktreeRoot baseBranch branchPrefix)
-defaults='{"launcher":"auto","lowModel":"haiku","midModel":"sonnet","highModel":"opus","worktreeRoot":"","baseBranch":"","branchPrefix":"xwf/"}'
+keys=(launcher lowModel midModel highModel tuios autoPr worktreeRoot baseBranch branchPrefix)
+defaults='{"launcher":"auto","lowModel":"haiku","midModel":"sonnet","highModel":"opus","tuios":"auto","autoPr":false,"worktreeRoot":"","baseBranch":"","branchPrefix":"xwf/"}'
 
 main_root=""
 if git rev-parse --show-toplevel >/dev/null 2>&1; then
@@ -147,6 +147,16 @@ case "$cmd" in
         [[ "$value" =~ ^(auto|omp|headless)$ ]] || { echo "error=invalid-launcher"; exit 2; } ;;
       lowModel | midModel | highModel)
         [[ ! "$value" =~ [[:space:]] ]] || { echo "error=invalid-model"; exit 2; } ;;
+      tuios)
+        [[ "$value" =~ ^(auto|off)$ ]] || { echo "error=invalid-tuios"; exit 2; } ;;
+      autoPr)
+        [[ "$value" =~ ^(true|false)$ ]] || { echo "error=invalid-auto-pr"; exit 2; }
+        # Auto PR opens pull requests with the GitHub CLI.
+        if [[ "$value" == true ]] && ! command -v gh >/dev/null 2>&1; then
+          echo "error=gh-missing"
+          exit 2
+        fi
+        ;;
       baseBranch)
         if ! git check-ref-format --branch "$value" >/dev/null 2>&1 || [[ "$value" == xwf/* || "$value" == xwf-task/* ]]; then
           echo "error=invalid-base-branch"
@@ -163,7 +173,7 @@ case "$cmd" in
       setupVersion)
         [[ "$value" =~ ^[0-9]+$ ]] || { echo "error=invalid-value"; exit 2; } ;;
     esac
-    if [[ "$key" == setupVersion ]]; then
+    if [[ "$key" == setupVersion || "$key" == autoPr ]]; then
       rewrite "$f" --arg k "$key" --argjson v "$value" '.[$k] = $v'
     else
       rewrite "$f" --arg k "$key" --arg v "$value" '.[$k] = $v'

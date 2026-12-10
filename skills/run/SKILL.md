@@ -1,7 +1,7 @@
 ---
 name: run
-description: "xwf: execute planned tasks with tiered subagents and per-task review, sequentially or in parallel. Manual only; use only when the user invokes it."
-argument-hint: "[--auto] [--parallel] [slug]"
+description: "xwf: create the branch and worktree of each planned feature (in a tuios session when installed), then execute its tasks with tiered subagents and per-task review. Manual only; use only when the user invokes it."
+argument-hint: "[--auto] [--parallel] [--finish] [slug...]"
 disable-model-invocation: true
 metadata:
   internal: true

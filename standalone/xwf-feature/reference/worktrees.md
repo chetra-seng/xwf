@@ -4,12 +4,13 @@ Shared worktree conventions. Stages link to these sections instead of repeating 
 
 ## Layout & naming
 
-- Feature: branch `<prefix><slug>`, created by `xwf feature` from its base branch (the `baseBranch` setting, else the branch the user is on). `<prefix>` is picked per feature; the suggestion is `branch_prefix` (the `branchPrefix` setting, default `xwf/`). Worktree at `worktree` from `bash scripts/resolve.sh <slug>`.
-- Base record: `xwf feature` stores the base in the repo's git config, `branch.<feature_branch>.xwfBase` = `<base>`. The record is what marks a branch as an xwf feature and tells `xwf finish` where to merge; the name carries neither. `git branch -m` moves the record with the branch, `git branch -d`/`-D` drop it. Slugs stay unique across prefixes and bases.
+- Before the first run: no branch, no worktree. The trackers sit uncommitted in `<main_root>/.workflow/<slug>/`; `SPEC.md` names the planned branch on its `Branch:` line.
+- Feature: branch `<prefix><slug>`, created by the feature's first `xwf run` from its base branch (the `baseBranch` setting, else the branch of the checkout `xwf run` runs in). `<prefix>` is picked per feature in `xwf feature`; the suggestion is `branch_prefix` (the `branchPrefix` setting, default `xwf/`). Worktree at `worktree` from `bash scripts/resolve.sh <slug>`; `xwf run` moves the trackers into it.
+- Base record: `xwf run` stores the base in the repo's git config, `branch.<feature_branch>.xwfBase` = `<base>`, as it creates the branch. The record is what marks a branch as an xwf feature and tells `xwf finish` where to merge; the name carries neither. `git branch -m` moves the record with the branch, `git branch -d`/`-D` drop it. Slugs stay unique across prefixes and bases.
 - Default worktree path: sibling of the main checkout, `<parent of main_root>/<basename main_root>-xwf-<slug>`. Override the parent with the `worktreeRoot` setting, user or local scope only (`xwf config`; relative paths are relative to the main checkout).
 - Task worktrees (only `xwf run --parallel`): branch `xwf-task/<slug>/<ID>` from the current tip of `feature_branch`, path `<worktree>-<ID>`. xwf owns these branches: delete them with `git branch -D` after integration or reset. Never `--force`/`-D` anything else without asking.
 - Once the slug is chosen, every git command, script, subagent and Verify for that slug runs inside `worktree` (task worktree for parallel tasks).
-- Claude Code: the worktree is outside the session's working directory. Tell the user to run `/add-dir <worktree>` (or start Claude Code inside the worktree) so edits there don't prompt.
+- Claude Code: the worktree is outside the session's working directory. Tell the user to run `/add-dir <worktree>` (or start Claude Code inside the worktree, as a tuios session from `xwf run` does) so edits there don't prompt.
 - Codex: native subagents inherit the session's sandbox. If the feature or parallel task worktrees are outside its writable roots, request the normal approval or tell the user to relaunch with `codex --add-dir <worktree>` for the needed path(s). Keep the sandbox enabled.
 
 ## Branch prefix
@@ -31,7 +32,7 @@ A new worktree has only tracked files: no `node_modules`, build output, `.env`.
 
 ## Shared resources
 
-Two worktrees running tests at once can fight over fixed resources. Detection runs in `xwf feature` after creating the worktree. Warn only; never change config.
+Two worktrees running tests at once can fight over fixed resources. Detection runs in `xwf run` after creating the worktree. Warn only; never change config.
 
 Look for:
 - fixed ports: `PORT=` in `.env*`, `server.port`, `port:` in vite/webpack/next config, `ports:` in docker-compose, `--port N` in package.json scripts;
@@ -42,14 +43,18 @@ Report once, one line per hit: `<file>:<line>: <what>`, plus one sentence: paral
 
 ## Refresh the base branch
 
-Used by `xwf feature` before branching and by `xwf finish`, for the feature's base branch `<base>`.
+Used by `xwf run` before branching and by `xwf finish`, for the feature's base branch `<base>`.
 
 1. `<base>` has no upstream (`git rev-parse --abbrev-ref <base>@{upstream}` fails) -> nothing to do.
 2. `git fetch <remote>`.
 3. Local up to date or ahead -> done. Strictly behind -> fast-forward:
-   - checked out in some worktree (`git worktree list --porcelain`): if that checkout is clean, `git -C <that checkout> merge --ff-only <upstream>`;
+   - checked out in some worktree (`git worktree list --porcelain`): if that checkout is clean ("Clean checkout"), `git -C <that checkout> merge --ff-only <upstream>`;
    - not checked out anywhere: `git fetch . <upstream>:<base>`.
-4. Dirty checkout or diverged -> stop and ask. Never push, never force.
+4. Checkout not clean or diverged -> stop and ask. Never push, never force.
+
+## Clean checkout
+
+A checkout is clean when `git status --porcelain --untracked-files=no` prints nothing. Untracked files, such as the trackers of features not run yet in `<main_root>/.workflow/`, do not count: git itself refuses a merge that would overwrite one.
 
 ## Merge lock
 

@@ -2,11 +2,13 @@
 
 Goal: split an approved spec into `TASKS.md` and create `PROGRESS.md`.
 
-Precondition: `<dir>/SPEC.md` first line is `Status: approved`. Otherwise refuse and name the command to run instead (`xwf feature <request>`, or bare `xwf` to continue the interview). If `TASKS.md` already exists, refuse and name `xwf run <slug>`. `worktree_exists=yes` (`bash scripts/resolve.sh <slug>`); otherwise refuse and name `xwf` (offers to restore the worktree). Work inside the feature `worktree`.
+Precondition: `<dir>/SPEC.md` first line is `Status: approved`. Otherwise refuse and name the command to run instead (`xwf feature <request>`, or bare `xwf` to continue the interview). If `TASKS.md` already exists, refuse and name `xwf run <slug>`. `feature_branch_exists=yes` with `worktree_exists=no` (`bash scripts/resolve.sh <slug>`) -> refuse and name `xwf` (offers to restore the worktree).
+
+Plan creates no branch or worktree. A feature not run yet (`feature_branch_exists=no`) is planned against the main checkout, and only its tracker files in `dir` are written. A feature that already has a worktree (started by an older xwf) is planned inside `worktree`.
 
 ## Steps
 
-1. Read `<dir>/SPEC.md` and the code it touches.
+1. Read `<dir>/SPEC.md` and the code it touches (in the main checkout, or in `worktree` when it exists).
 2. Split the spec into tasks. Fill `templates/TASKS.md` into `<dir>/TASKS.md`; remove the example row. Columns exactly: `| ID | Title | Level | Depends on | Files | Acceptance | Verify |`.
    - ID: `T1`, `T2`, ... in dependency order.
    - Size each task so one subagent can finish it in one pass.
@@ -20,6 +22,6 @@ Precondition: `<dir>/SPEC.md` first line is `Status: approved`. Otherwise refuse
 5. Fill `templates/PROGRESS.md` into `<dir>/PROGRESS.md` with one row per task: `| <ID> | todo | <model for Level> | 0 | 0 | |`.
 6. Show the TASKS.md table to the user and ask for approval. Under `stages/auto.md`, skip the question and continue.
    - Changes requested -> edit `TASKS.md` and `PROGRESS.md`, show again, ask again.
-7. Tracked mode only: stage exactly `<dir>/TASKS.md` and `<dir>/PROGRESS.md` by explicit path and commit them (`docs: plan for <slug>`, or the repo's convention). Untracked mode: never stage them.
+7. Tracked mode with `worktree_exists=yes`: stage exactly `<dir>/TASKS.md` and `<dir>/PROGRESS.md` by explicit path and commit them (`docs: plan for <slug>`, or the repo's convention). Otherwise commit nothing: `xwf run` commits the trackers when it creates the worktree (tracked mode). Untracked mode: never stage them.
 
-Next: `xwf run <slug>` (add `--auto` to run unattended, `--parallel` to run independent tasks in task worktrees).
+Next: `xwf run <slug>` (add `--auto` to run unattended, `--parallel` to run independent tasks in task worktrees). The first run creates the branch and worktree. Several planned features: `xwf run <slug> <slug>`, or bare `xwf run` to pick from all of them.

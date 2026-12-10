@@ -88,9 +88,18 @@ check "invalid slug" "$out" 2 "$code" "error=invalid-slug"
 
 new_repo; run "$repo"
 check "unset" "$out" 0 "$code" "root=$repo" "main_root=$repo" "default_branch=" "base_branch=" "branch_prefix=xwf/" "branch=main" "layout=workflow" "dir=$repo/.workflow" "mode=unset" "ignore_source=" "features=" "legacy_branches=" "project_ignored="
-expected_order=$'root\nmain_root\ndefault_branch\nbase_branch\nbranch_prefix\nbranch\nlayout\nmode\nignore_source\nfeatures\nlegacy_branches\nlauncher\nlow_model\nmid_model\nhigh_model\nsetup\nproject_ignored\ndir'
+expected_order=$'root\nmain_root\ndefault_branch\nbase_branch\nbranch_prefix\nbranch\nlayout\nmode\nignore_source\nfeatures\nlegacy_branches\nlauncher\nlow_model\nmid_model\nhigh_model\ntuios\nauto_pr\nsetup\nproject_ignored\ndir'
 [[ "$(cut -d= -f1 <<<"$out")" == "$expected_order" ]] && echo "PASS key order exact" || { echo "FAIL key order exact"; failures=$((failures + 1)); }
-check "settings defaults" "$out" 0 "$code" "launcher=auto" "low_model=haiku" "mid_model=sonnet" "high_model=opus" "setup=no"
+check "settings defaults" "$out" 0 "$code" "launcher=auto" "low_model=haiku" "mid_model=sonnet" "high_model=opus" "tuios=auto" "auto_pr=false" "setup=no"
+
+new_repo; put project '{"tuios":"off","autoPr":true}'; run "$repo"
+check "tuios and autoPr from settings" "$out" 0 "$code" "tuios=off" "auto_pr=true"
+
+new_repo; put local '{"tuios":"tmux"}'; run "$repo"
+check "invalid tuios" "$out" 2 "$code" "error=invalid-tuios"
+
+new_repo; put local '{"autoPr":"yes"}'; run "$repo"
+check "invalid autoPr" "$out" 2 "$code" "error=invalid-auto-pr"
 
 new_repo
 put user '{"launcher":"headless","midModel":"user/mid","baseBranch":"main"}'
@@ -127,7 +136,7 @@ new_repo; put project '["launcher"]'; run "$repo"
 check "settings file that is not an object" "$out" 2 "$code" "error=invalid-settings"
 
 new_repo; commit_init; run "$repo" my-feature
-expected_order=$'root\nmain_root\ndefault_branch\nbase_branch\nbranch_prefix\nbranch\nlayout\nmode\nignore_source\nfeatures\nlegacy_branches\nlauncher\nlow_model\nmid_model\nhigh_model\nsetup\nproject_ignored\ndir\nfeature_branch\nfeature_base\nfeature_branch_exists\nworktree\nworktree_exists'
+expected_order=$'root\nmain_root\ndefault_branch\nbase_branch\nbranch_prefix\nbranch\nlayout\nmode\nignore_source\nfeatures\nlegacy_branches\nlauncher\nlow_model\nmid_model\nhigh_model\ntuios\nauto_pr\nsetup\nproject_ignored\ndir\nfeature_branch\nfeature_base\nfeature_branch_exists\nworktree\nworktree_exists'
 [[ "$(cut -d= -f1 <<<"$out")" == "$expected_order" ]] && echo "PASS key order exact with slug" || { echo "FAIL key order exact with slug"; failures=$((failures + 1)); }
 check "default branch from local main" "$out" 0 "$code" "default_branch=main"
 
@@ -151,7 +160,9 @@ new_repo; global_excludes "REQUEST.md"; run "$repo"
 check "root via global REQUEST.md" "$out" 0 "$code" "layout=root" "dir=$repo" "mode=untracked" "ignore_source=$(dirname "$gcfg")/excludes:1:REQUEST.md" "features="
 
 new_repo; global_excludes "/REQUEST.md"; touch "$repo/SPEC.md"; commit_init; run "$repo" root-feat
-check "anchored global /REQUEST.md -> root, dir is the worktree" "$out" 0 "$code" "layout=root" "mode=untracked" "features=" "worktree=$(dirname "$repo")/repo-xwf-root-feat" "dir=$(dirname "$repo")/repo-xwf-root-feat"
+check "anchored global /REQUEST.md -> root; not run yet, dir in the main checkout" "$out" 0 "$code" "layout=root" "mode=untracked" "features=" "worktree=$(dirname "$repo")/repo-xwf-root-feat" "dir=$repo/.workflow/root-feat"
+wt="$(dirname "$repo")/repo-xwf-root-feat"; git -C "$repo" worktree add -q -b xwf/root-feat "$wt" main; record xwf/root-feat main; run "$repo" root-feat
+check "root layout with a worktree -> dir is the worktree" "$out" 0 "$code" "layout=root" "worktree_exists=yes" "dir=$wt"
 
 new_repo; global_excludes "SPEC.md"; run "$repo"
 check "unanchored global SPEC.md -> workflow untracked" "$out" 0 "$code" "layout=workflow" "mode=untracked" "ignore_source=$(dirname "$gcfg")/excludes:1:SPEC.md"
@@ -160,7 +171,16 @@ new_repo; mkdir -p "$repo/.workflow/alpha" "$repo/.workflow/beta-2"; touch "$rep
 check "features listing" "$out" 0 "$code" "features=alpha,beta-2"
 
 new_repo; mkdir -p "$repo/sub/deep"; run "$repo/sub/deep" my-feature
-check "dir with slug, no worktree yet" "$out" 0 "$code" "root=$repo" "feature_branch=" "feature_base=" "feature_branch_exists=no" "worktree=$(dirname "$repo")/repo-xwf-my-feature" "worktree_exists=no" "dir=$(dirname "$repo")/repo-xwf-my-feature/.workflow/my-feature"
+check "dir with slug, not run yet -> main checkout" "$out" 0 "$code" "root=$repo" "feature_branch=" "feature_base=" "feature_branch_exists=no" "worktree=$(dirname "$repo")/repo-xwf-my-feature" "worktree_exists=no" "dir=$repo/.workflow/my-feature"
+
+# A feature not run yet keeps its trackers in the main checkout; other worktrees see it there.
+new_repo; commit_init; mkdir -p "$repo/.workflow/pending"; wt="$(dirname "$repo")/repo-xwf-other"
+git -C "$repo" worktree add -q -b xwf/other "$wt" main; record xwf/other main; run "$wt"
+check "pending feature listed from another worktree" "$out" 0 "$code" "features=other,pending"
+run "$wt" pending
+check "pending feature dir from another worktree" "$out" 0 "$code" "feature_branch_exists=no" "worktree_exists=no" "dir=$repo/.workflow/pending"
+run "$wt" fresh
+check "new slug from another worktree -> main checkout" "$out" 0 "$code" "dir=$repo/.workflow/fresh"
 
 # Linked worktree for feature "foo".
 new_repo; commit_init; wt="$(dirname "$repo")/repo-xwf-foo"

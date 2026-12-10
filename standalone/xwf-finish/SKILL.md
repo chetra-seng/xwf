@@ -1,6 +1,6 @@
 ---
 name: xwf-finish
-description: "xwf: run the full suite, rebase the feature on its base branch and merge it back. Manual only; use only when the user invokes it."
+description: "xwf: run the full suite, rebase the feature on its base branch and merge it back, or open a pull request. Manual only; use only when the user invokes it."
 argument-hint: "[slug]"
 disable-model-invocation: true
 ---

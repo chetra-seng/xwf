@@ -1,6 +1,6 @@
 ---
 name: xwf-config
-description: "xwf: show and change xwf settings (subagent launcher, model per level, worktree location, base branch) in user, project or local scope. Manual only; use only when the user invokes it."
+description: "xwf: show and change xwf settings (subagent launcher, model per level, tuios sessions, auto PR, worktree location, base branch) in user, project or local scope. Manual only; use only when the user invokes it."
 argument-hint: "[<key> <value> | <key> --unset] [--user | --project | --local]"
 disable-model-invocation: true
 ---

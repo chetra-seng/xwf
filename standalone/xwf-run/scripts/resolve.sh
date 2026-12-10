@@ -19,13 +19,15 @@ fi
 # Settings from the user, project and local settings files (scripts/settings.sh).
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 settings=$(cd "$root" && bash "$here/settings.sh" show) || { printf '%s\n' "$settings"; exit 2; }
-launcher="" low_model="" mid_model="" high_model="" worktree_root="" base_branch="" branch_prefix="" setup_version="" project_ignored=""
+launcher="" low_model="" mid_model="" high_model="" tuios="" auto_pr="" worktree_root="" base_branch="" branch_prefix="" setup_version="" project_ignored=""
 while IFS=$'\t' read -r key scope value; do
   case "$key" in
     launcher) launcher=$value ;;
     lowModel) low_model=$value ;;
     midModel) mid_model=$value ;;
     highModel) high_model=$value ;;
+    tuios) tuios=$value ;;
+    autoPr) auto_pr=$value ;;
     worktreeRoot) worktree_root=$value ;;
     baseBranch) base_branch=$value ;;
     branchPrefix) branch_prefix=$value ;;
@@ -35,6 +37,14 @@ while IFS=$'\t' read -r key scope value; do
 done <<<"$settings"
 if [[ ! "$launcher" =~ ^(auto|omp|headless)$ ]]; then
   echo "error=invalid-launcher"
+  exit 2
+fi
+if [[ ! "$tuios" =~ ^(auto|off)$ ]]; then
+  echo "error=invalid-tuios"
+  exit 2
+fi
+if [[ ! "$auto_pr" =~ ^(true|false)$ ]]; then
+  echo "error=invalid-auto-pr"
   exit 2
 fi
 if [[ "$branch_prefix" != */ || "$branch_prefix" == xwf-task/* ]] || ! git check-ref-format --branch "${branch_prefix}x" >/dev/null 2>&1; then
@@ -128,16 +138,18 @@ else
   else
     mode=unset
   fi
-  # Tracker directories in this checkout (merged history, or kept copies).
-  if [[ -d "$root/.workflow" ]]; then
-    for d in "$root"/.workflow/*/; do
-      [[ -d "$d" ]] || continue
-      name=${d%/}
-      name=${name##*/}
-      [[ "$name" =~ $slug_re ]] && slugs+=("$name")
-    done
-  fi
 fi
+
+# Tracker directories: features not run yet (in the main checkout), merged history or kept copies.
+for wf in "$root/.workflow" "$main_root/.workflow"; do
+  [[ -d "$wf" ]] || continue
+  for d in "$wf"/*/; do
+    [[ -d "$d" ]] || continue
+    name=${d%/}
+    name=${name##*/}
+    [[ "$name" =~ $slug_re ]] && slugs+=("$name")
+  done
+done
 
 features=""
 if [[ ${#slugs[@]} -gt 0 ]]; then
@@ -154,9 +166,9 @@ else
   dir=$root/.workflow
 fi
 
-printf 'root=%s\nmain_root=%s\ndefault_branch=%s\nbase_branch=%s\nbranch_prefix=%s\nbranch=%s\nlayout=%s\nmode=%s\nignore_source=%s\nfeatures=%s\nlegacy_branches=%s\nlauncher=%s\nlow_model=%s\nmid_model=%s\nhigh_model=%s\nsetup=%s\nproject_ignored=%s\n' \
+printf 'root=%s\nmain_root=%s\ndefault_branch=%s\nbase_branch=%s\nbranch_prefix=%s\nbranch=%s\nlayout=%s\nmode=%s\nignore_source=%s\nfeatures=%s\nlegacy_branches=%s\nlauncher=%s\nlow_model=%s\nmid_model=%s\nhigh_model=%s\ntuios=%s\nauto_pr=%s\nsetup=%s\nproject_ignored=%s\n' \
   "$root" "$main_root" "$default_branch" "$base_branch" "$branch_prefix" "$branch" "$layout" "$mode" "$ignore_source" "$features" \
-  "$legacy_branches" "$launcher" "$low_model" "$mid_model" "$high_model" "$setup" "$project_ignored"
+  "$legacy_branches" "$launcher" "$low_model" "$mid_model" "$high_model" "$tuios" "$auto_pr" "$setup" "$project_ignored"
 
 if [[ -z "$slug" ]]; then
   printf 'dir=%s\n' "$dir"
@@ -200,14 +212,19 @@ if [[ "$worktree_exists" == no ]]; then
   worktree=$base/$(basename "$main_root")-xwf-$slug
 fi
 
-if [[ "$layout" == root ]]; then
-  dir=$worktree
-elif [[ "$worktree_exists" == yes ]]; then
-  dir=$worktree/.workflow/$slug
+# Before its first `xwf run`, a feature's trackers live in the main checkout; the run moves them into its worktree.
+if [[ "$worktree_exists" == yes ]]; then
+  if [[ "$layout" == root ]]; then
+    dir=$worktree
+  else
+    dir=$worktree/.workflow/$slug
+  fi
+elif [[ -d "$main_root/.workflow/$slug" ]]; then
+  dir=$main_root/.workflow/$slug
 elif [[ -d "$root/.workflow/$slug" ]]; then
   dir=$root/.workflow/$slug
 else
-  dir=$worktree/.workflow/$slug
+  dir=$main_root/.workflow/$slug
 fi
 
 printf 'dir=%s\nfeature_branch=%s\nfeature_base=%s\nfeature_branch_exists=%s\nworktree=%s\nworktree_exists=%s\n' \

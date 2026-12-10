@@ -16,7 +16,7 @@ Worktrees read the repo files from your main checkout, so every feature sees the
 
 Run setup once after installing (`$xwf-setup` in Codex, `/xwf:setup` with the Claude Code plugin, `/skill:xwf-setup` in omp, `/xwf-setup` otherwise). Every other command except config will refuse to run until you do.
 
-Setup asks one question per setting, each with a suggested answer, shows a summary, and saves to your **user** file. With the native Codex launcher it suggests Codex model IDs; with an omp launcher it suggests matching model IDs from `omp models`.
+Setup asks one question per setting, shows a summary, and saves to your **user** file. Accepting a tier default saves the alias, not a version: `haiku` can resolve to Luna in Codex and Haiku in Claude Code. To pin a version, select or enter its exact model ID instead. Running setup again keeps existing pins unless you change them.
 
 Everyone runs setup once for themselves, even in a repo that has project settings. Your launcher and models depend on your machine. After that, the repo's project and local settings apply on top.
 
@@ -45,13 +45,15 @@ Without a scope flag, xwf asks. When you save to the project file, xwf offers to
 | `midModel` | `sonnet` | all | Model for MID tasks |
 | `highModel` | `opus` | all | Model for HIGH (hard) tasks |
 | `launcher` | `auto` | all | How subagents start (see below) |
+| `tuios` | `auto` | all | `auto` runs each feature in its own tuios session when tuios is installed; `off` runs them in your current session (see below) |
+| `autoPr` | `false` | all | `true` makes `/xwf-finish` open a pull request with `gh` instead of merging locally (see below) |
 | `baseBranch` | the branch you're on | all | Which branch features start from and merge back into (see below) |
 | `branchPrefix` | `xwf/` | all | Prefix for new feature branches, like `feat/` (see below) |
-| `worktreeRoot` | parent of your main checkout | user, local | Where `/xwf-feature` creates worktrees. Relative paths resolve from the main checkout |
+| `worktreeRoot` | parent of your main checkout | user, local | Where `/xwf-run` creates worktrees. Relative paths resolve from the main checkout |
 
 `worktreeRoot` is a folder on your own machine, so it can't go in the project file. If it's there anyway, xwf ignores it and tells you.
 
-Models can be short names like `sonnet` or full ids like `anthropic/claude-sonnet-5-5`. **Inside omp, use full ids** (`omp models anthropic` lists them).
+Models can be short names like `sonnet` or full IDs like `anthropic/claude-sonnet-5-5`. Inside omp, xwf resolves aliases to full IDs for its project agents (`omp models anthropic` lists them).
 
 For native Codex subagents, use IDs available in your session, such as `gpt-6-luna`. The short defaults map to Codex model families: `haiku` → Luna, `sonnet` → Sol, `opus` → Astra. xwf picks the first available version listed for that tier in [the launcher reference](../core/reference/difficulty.md). An unavailable explicit model ID is reported rather than replaced.
 
@@ -71,9 +73,27 @@ Inside omp, `/xwf-run` writes three agent files (`.omp/agents/xwf-low.md`, `xwf-
 
 `omp -p` subagents run in the background with one session per task, so review findings can go back to the same subagent. You won't see them in a terminal pane, only in their log files.
 
+### tuios sessions
+
+`/xwf-run` creates a feature's branch and worktree on its first run. With `tuios` on `auto` (the default) and [tuios](https://github.com/Gaurav-Gosain/tuios) installed, it then starts a tuios session per feature, named after the worktree (`myapp-xwf-dark-mode`). The session runs your agent CLI (`claude`, `omp`, or `codex`, whichever you're using) inside the worktree and types `/xwf-run <slug>` for you, passing on `--auto`, `--parallel` and `--finish`. Open one with `tuios attach <session>`, or switch to it inside tuios.
+
+If a session already has an agent working on that feature, xwf doesn't start a second one. To run features in your current session instead, one after another:
+
+```text
+/xwf-config tuios off --local
+```
+
+### Auto PR
+
+With `autoPr` set to `true`, `/xwf-finish` still runs the full test suite and rebases, then pushes the feature branch and opens a pull request into its base branch with the [GitHub CLI](https://cli.github.com), without asking. `/xwf-run` carries on into `/xwf-finish` by itself once every task is done, so a feature started in its own tuios session ends with a pull request. A branch that's already been pushed isn't rebased again, so xwf never has to force-push.
+
+Turning it on needs `gh` on your PATH; `/xwf-config` refuses otherwise. `/xwf-finish` also checks `gh auth status` before it starts, so run `gh auth login` once. In the project file it applies to the whole team, so everyone needs `gh`.
+
+The worktree and branch stay until the pull request is merged. Run `/xwf-finish <slug>` again then: it checks the pull request with `gh` and offers to remove the worktree and branch.
+
 ### Base branch
 
-By default, a feature starts from the branch you're on when you run `/xwf-feature`, and `/xwf-finish` merges it back into that same branch. Your own checkout never gets switched to another branch.
+By default, a feature starts from the branch you're on when you first run it with `/xwf-run`, and `/xwf-finish` merges it back into that same branch. Your own checkout never gets switched to another branch.
 
 xwf remembers each feature's base in your repo's git config (`branch.<feature branch>.xwfBase`), so the branch name doesn't need to carry it. `/xwf` shows the base next to each feature, and `/xwf-finish` names it before it merges.
 

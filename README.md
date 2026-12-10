@@ -6,10 +6,10 @@ Here's how a feature goes:
 
 1. **`/xwf-feature`** asks you questions and writes a `SPEC.md`. Nothing gets built until you approve it.
 2. **`/xwf-plan`** splits the spec into small tasks.
-3. **`/xwf-run`** gives each task to a subagent and reviews the result.
-4. **`/xwf-finish`** rebases, runs your tests, and merges back into the branch you started from once you say yes.
+3. **`/xwf-run`** creates the feature's branch and worktree, gives each task to a subagent, and reviews the result.
+4. **`/xwf-finish`** rebases, runs your tests, and merges back into the branch you started from once you say yes, or opens a pull request.
 
-Every feature gets its own branch (`xwf/<slug>`, or your own prefix like `feat/<slug>`) and its own git worktree, so you can work on a few at once without them stepping on each other. xwf remembers which branch each feature started from and merges it back there.
+The spec and plan are written in your main checkout, and no branch exists yet. The first `/xwf-run` gives the feature its own branch (`xwf/<slug>`, or your own prefix like `feat/<slug>`) and its own git worktree, so you can run a few at once without them stepping on each other. If [tuios](https://github.com/Gaurav-Gosain/tuios) is installed, each feature runs in its own tuios session. xwf remembers which branch each feature started from and merges it back there.
 
 ## Install
 
@@ -90,11 +90,11 @@ The table uses the `/xwf-feature` form. In Codex it's `$xwf-feature`, with the C
 | `/xwf` | Shows where each open feature is and suggests the next step |
 | `/xwf-setup` | First-run setup |
 | `/xwf-init [track \| ignore-local \| ignore-team]` | Decides how git treats tracker files. Leave the value off and it asks you (see [Tracker files](#tracker-files-and-xwf-init)) |
-| `/xwf-feature <request>` | Creates the branch and worktree, saves your request as `REQUEST.md`, interviews you, writes `SPEC.md`. Takes request text or a path to a `REQUEST.md` file |
+| `/xwf-feature <request>` | Saves your request as `REQUEST.md`, interviews you, writes `SPEC.md`. Takes request text or a path to a `REQUEST.md` file |
 | `/xwf-plan` | Turns the approved spec into `TASKS.md` |
-| `/xwf-run [--auto] [--parallel]` | Runs the tasks through subagents and reviews each one |
+| `/xwf-run [--auto] [--parallel] [--finish] [slug...]` | Creates the branch and worktree on a feature's first run, then runs the tasks through subagents and reviews each one |
 | `/xwf-review [task-id]` | Reviews one task again, or the whole feature against the spec |
-| `/xwf-finish` | Tests, rebases, tests again, then asks before merging |
+| `/xwf-finish` | Tests, rebases, tests again, then asks before merging, or opens a pull request |
 | `/xwf-auto <request>` | Does all of the above in one go. Takes several requests the same way as `/xwf-feature` |
 | `/xwf-config` | Shows or changes settings |
 
@@ -105,17 +105,39 @@ You can start several features at once with `/xwf-feature` or `/xwf-auto`. Quote
 /xwf-feature docs/requests/export.md docs/requests/dark-mode.md
 ```
 
-xwf shows you the list with a slug for each and checks it with you first. Then it goes through them one at a time, and each feature gets its own branch, worktree, interview, and spec approval. Text without quotes always counts as a single request.
+xwf shows you the list with a slug for each and checks it with you first. Then it goes through them one at a time, and each feature gets its own interview and spec approval. Text without quotes always counts as a single request.
 
-`/xwf-auto` collects all the spec approvals up front, then plans, runs, and finishes each feature in turn. After the last approval, the only thing it stops for is `/xwf-finish`, which always asks before it merges or deletes anything. If one feature gets blocked, the rest keep going. You can skip spec approval with `--no-gate`, but save that for small, obvious changes.
+### Running features
+
+`/xwf-run` takes the features to start. Name one and it runs one; name two and it runs both. Name none and it lists every planned feature and asks whether to run them all:
+
+```text
+/xwf-run csv-export
+/xwf-run csv-export dark-mode
+/xwf-run
+```
+
+On a feature's first run, xwf creates its branch and worktree and moves the spec and plan into it. With [tuios](https://github.com/Gaurav-Gosain/tuios) installed, each feature then gets its own tuios session named after its worktree, with your agent (Claude Code, omp, or Codex) running `/xwf-run <slug>` inside it, so the features run side by side and each asks its own questions. Without tuios, or with `/xwf-config tuios off`, they run one after another in your current session. `--finish` carries on into `/xwf-finish` once every task is done.
+
+`/xwf-auto` collects all the spec approvals up front, then plans and runs each feature with `--auto --finish`. After the last approval, the only thing it stops for is `/xwf-finish`, which always asks before it merges or deletes anything (with auto PR on, it opens the pull request without asking). If one feature gets blocked, the rest keep going. You can skip spec approval with `--no-gate`, but save that for small, obvious changes.
+
+### Auto PR
+
+Turn on auto PR and `/xwf-finish` pushes the feature branch and opens a pull request into its base branch with the [GitHub CLI](https://cli.github.com) instead of merging locally, without asking. `/xwf-run` then carries on into `/xwf-finish` by itself once every task is done. It needs `gh` installed and logged in (`gh auth login`):
+
+```text
+/xwf-config autoPr true --project
+```
+
+The worktree and branch stay until the pull request is merged. Run `/xwf-finish <slug>` then, and it checks the pull request and offers to clean up.
 
 ## Tracker files and `/xwf-init`
 
-Each feature keeps `REQUEST.md` (your request, word for word), `SPEC.md`, `TASKS.md`, and `PROGRESS.md` in `.workflow/<slug>/` inside its worktree. `/xwf-init` decides how git treats them. Pass one of these values, or leave it off and xwf asks you:
+Each feature keeps `REQUEST.md` (your request, word for word), `SPEC.md`, `TASKS.md`, and `PROGRESS.md` in `.workflow/<slug>/`. Until its first run they sit, uncommitted, in your main checkout; `/xwf-run` moves them into the feature's worktree. `/xwf-init` decides how git treats them. Pass one of these values, or leave it off and xwf asks you:
 
 | Value | What it means |
 |---|---|
-| `track` | The tracker files are committed on the feature branch along with the work, so your team can see the spec and the task list. xwf commits an empty `.workflow/.gitkeep` to set this up |
+| `track` | The tracker files are committed on the feature branch along with the work, so your team can see the spec and the task list. `/xwf-run` commits them when it creates the worktree. xwf commits an empty `.workflow/.gitkeep` to set this up |
 | `ignore-local` | Git ignores them only on your machine. xwf adds `.workflow/` to `.git/info/exclude` (shared by all your worktrees) and commits nothing |
 | `ignore-team` | Git ignores them for everyone. xwf adds `.workflow/` to `.gitignore` and commits that change |
 
@@ -142,7 +164,7 @@ For every setting and what it does, see [docs/configuration.md](docs/configurati
 ## Good to know
 
 - **Reviews and retries.** If a task fails review, the findings go back to the same subagent. After two failures it moves up to the next model. If the task itself is wrong (say, a broken test command), xwf stops and asks you instead of retrying.
-- **Worktrees in Claude Code** live outside your session's directory. Run `/add-dir <worktree>` so edits there don't prompt for permission.
+- **Worktrees in Claude Code** live outside your session's directory. Run `/add-dir <worktree>` so edits there don't prompt for permission. A tuios session started by `/xwf-run` already runs inside the worktree.
 - **Worktrees in Codex** need write access for both the session and its subagents. If the sandbox blocks a worktree, approve access when prompted or relaunch with `codex --add-dir <worktree>`.
 - **New worktrees only have tracked files.** xwf offers to install dependencies and copy ignored files like `.env` before the first test run.
 - **Parallel features** can clash over dev server ports or test databases. xwf warns you when it spots this, but it won't touch your config.

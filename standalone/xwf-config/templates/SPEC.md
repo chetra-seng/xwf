@@ -1,4 +1,5 @@
 Status: draft
+Branch: <prefix><slug>
 
 # <Feature title>
 

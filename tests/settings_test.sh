@@ -57,8 +57,33 @@ tab=$'\t'
 
 new_repo; run "$repo" show
 check "show: defaults" "$out" 0 "$code" "launcher${tab}default${tab}auto" "lowModel${tab}default${tab}haiku" \
-  "midModel${tab}default${tab}sonnet" "highModel${tab}default${tab}opus" "worktreeRoot${tab}default${tab}" \
+  "midModel${tab}default${tab}sonnet" "highModel${tab}default${tab}opus" "tuios${tab}default${tab}auto" \
+  "autoPr${tab}default${tab}false" "worktreeRoot${tab}default${tab}" \
   "baseBranch${tab}default${tab}" "branchPrefix${tab}default${tab}xwf/" "setupVersion${tab}user${tab}"
+
+# PATH dirs with the tools settings.sh needs, without gh, and with a stub gh.
+nogh=$(mktemp -d); tmpdirs+=("$nogh")
+for t in bash jq git sed cat dirname mkdir mktemp mv grep tr tail touch; do ln -s "$(type -P "$t")" "$nogh/$t"; done
+withgh=$(mktemp -d); tmpdirs+=("$withgh")
+printf '#!/bin/sh\nexit 0\n' > "$withgh/gh"; chmod +x "$withgh/gh"
+
+new_repo
+run "$repo" set user tuios off
+check "tuios off" "$out" 0 "$code" "file=$HOME/.xwf/settings.json"
+run "$repo" set user tuios tmux
+check "invalid tuios" "$out" 2 "$code" "error=invalid-tuios"
+run "$repo" set user autoPr yes
+check "invalid autoPr" "$out" 2 "$code" "error=invalid-auto-pr"
+PATH="$nogh" run "$repo" set user autoPr true
+check "autoPr true without gh" "$out" 2 "$code" "error=gh-missing"
+ok "refused autoPr leaves it unset" jq -e 'has("autoPr") | not' "$HOME/.xwf/settings.json"
+PATH="$nogh" run "$repo" set user autoPr false
+check "autoPr false without gh" "$out" 0 "$code" "file=$HOME/.xwf/settings.json"
+PATH="$withgh:$nogh" run "$repo" set project autoPr true
+check "autoPr true with gh" "$out" 0 "$code" "file=$repo/.xwf/settings.json"
+ok "autoPr stored as a boolean" jq -e '.autoPr == true' "$repo/.xwf/settings.json"
+run "$repo" show
+check "autoPr shown" "$out" 0 "$code" "autoPr${tab}project${tab}true" "tuios${tab}user${tab}off"
 
 new_repo
 run "$repo" set user midModel user/mid

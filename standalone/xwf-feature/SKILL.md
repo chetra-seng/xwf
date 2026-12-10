@@ -1,6 +1,6 @@
 ---
 name: xwf-feature
-description: "xwf: start one or more features from requests, each in its own worktree and branch, interview, write SPEC.md for approval. Manual only; use only when the user invokes it."
+description: "xwf: start one or more features from requests: interview, write SPEC.md for approval. No branch or worktree until xwf run. Manual only; use only when the user invokes it."
 argument-hint: "<request> or path to REQUEST.md; several: quote each request or pass several paths"
 disable-model-invocation: true
 ---
