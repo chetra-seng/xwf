@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.8.0](https://github.com/chetra-seng/xwf/compare/v0.7.0...v0.8.0) (2026-12-10)
+
+
+### Features
+
+* per-tier effort and CHORE level ([cb3f765](https://github.com/chetra-seng/xwf/commit/cb3f765641140f76f106bbd46ef002728521064f))
+
 ## [0.7.0](https://github.com/chetra-seng/xwf/compare/v0.6.0...v0.7.0) (2026-12-10)
 
 
